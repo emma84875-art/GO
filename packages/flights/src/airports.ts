@@ -1,7 +1,11 @@
-// Airport autocomplete. The dataset below is INCOMPLETE test and demo data: ten airports, not every airport.
-// A suggestion from this list does not mean the list is complete, and the page says so. Any three-letter code
-// can be typed. Before launch the list must be replaced by a complete, licensed or public IATA-derived dataset.
-// No licence has been purchased (see docs/07). Nothing is imported from OurAirports yet.
+// Airport lookup and autocomplete. The dataset below is INCOMPLETE development fixture data: ten airports, not
+// every airport. It drives suggestions only. Validation checks the code FORMAT (three letters), not membership in
+// this list, so a valid airport outside the fixture is accepted until the global dataset is integrated.
+// LAUNCH BLOCKER: before production launch, replace this list with a complete, licensed or public IATA-derived
+// dataset and verify it (see docs/07). No licence has been purchased. OurAirports publishes its data as public
+// domain (ourairports.com/data), but its airports.csv has NOT been downloaded or verified, so it is not integrated.
+
+import { countryName } from '../../core/src/countries.ts';
 
 export interface Airport {
   readonly iata: string;
@@ -29,7 +33,9 @@ export function findAirport(iata: string): Airport | undefined {
   return FIXTURE.find((airport) => airport.iata === iata);
 }
 
-// Ranks matches: exact code first, then code prefix, city prefix, city or name contains.
+// Ranks matches: exact airport code first, then code prefix, city prefix, city contains,
+// airport name contains, then country code or country name. Country names come from the
+// same ISO list the passenger and document fields use.
 export function searchAirports(query: string, limit = 8): readonly Airport[] {
   const q = query.trim().toLowerCase();
   if (q.length === 0) return [];
@@ -39,12 +45,17 @@ export function searchAirports(query: string, limit = 8): readonly Airport[] {
     const code = airport.iata.toLowerCase();
     const city = airport.city.toLowerCase();
     const name = airport.name.toLowerCase();
+    const country = airport.country.toLowerCase();
+    const countryFullName = (countryName(airport.country) ?? '').toLowerCase();
     let score = 0;
     if (code === q) score = 100;
     else if (code.startsWith(q)) score = 80;
     else if (city.startsWith(q)) score = 60;
     else if (city.includes(q)) score = 40;
     else if (name.includes(q)) score = 20;
+    else if (country === q) score = 15;
+    else if (countryFullName.startsWith(q)) score = 14;
+    else if (countryFullName.includes(q)) score = 10;
     if (score > 0) scored.push({ airport, score });
   }
 

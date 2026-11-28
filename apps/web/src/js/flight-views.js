@@ -21,7 +21,7 @@ import {
   validateInput,
 } from './flight-logic.js';
 import { airlinesIn, buildResultCards } from './flight-view.js';
-import { findAirport, searchAirports } from '../vendor/packages/flights/src/airports.js';
+import { searchAirports } from '../vendor/packages/flights/src/airports.js';
 import { CABIN_CLASSES, CABIN_LABELS, MAX_TRAVELLERS } from '../vendor/packages/flights/src/search.js';
 
 const CACHE_LIMIT = 20;
@@ -156,14 +156,15 @@ function airportField(id, labelText, code) {
   });
   input.addEventListener('blur', close);
 
-  // An airport counts only if it was chosen from the list, or typed as a known three-letter code.
+  // An airport counts if it was chosen from the list, or typed as a three-letter IATA code. The code is checked
+  // for format only, because the suggestion list is limited development data, not every airport.
   const read = () => {
     if (input.dataset.iata) return input.dataset.iata;
     const typed = input.value.trim().toUpperCase();
-    return /^[A-Z]{3}$/.test(typed) && findAirport(typed) ? typed : '';
+    return /^[A-Z]{3}$/.test(typed) ? typed : '';
   };
 
-  const help = el('p', { id: helpId, class: 'help', text: 'Suggestions come from a short demonstration list, not every airport. You can type any three-letter airport code.' });
+  const help = el('p', { id: helpId, class: 'help', text: 'Suggestions come from limited development data, not a full airport list. You can search by city, airport name, code or country, or type any valid three-letter IATA airport code.' });
   const error = el('p', { id: `${id}-error`, class: 'field-error', hidden: true });
   return {
     input,
@@ -535,6 +536,9 @@ function paint(results, outcome, params, retry) {
       return results.replaceChildren(el('div', { class: 'card' }, [
         el('h2', { text: 'No flights found' }),
         el('p', { text: 'No flights match these details. Try another date, a nearby airport or a different cabin.' }),
+        ...(outcome.source?.mode === 'mock'
+          ? [el('p', { class: 'help', text: 'These results come from a development fixture that covers only a few routes. No flights here does not mean the route is unavailable.' })]
+          : []),
       ]));
     case 'unavailable':
       return results.replaceChildren(...unavailableBlock(outcome, retry));

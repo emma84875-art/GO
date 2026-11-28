@@ -81,6 +81,9 @@ function journeyErrors(
   today: string,
 ): { origin?: string; destination?: string; departureDate?: string } {
   const errors: { origin?: string; destination?: string; departureDate?: string } = {};
+  // Format only: a syntactically valid three-letter IATA code is accepted even when the development
+  // airport list does not contain it, because that list is incomplete. Malformed codes are refused.
+  // Full airport validation waits for the licensed global dataset (see docs/07, launch blocker).
   if (!IATA_PATTERN.test(origin ?? '')) errors.origin = 'Choose a departure airport.';
   if (!IATA_PATTERN.test(destination ?? '')) errors.destination = 'Choose a destination airport.';
   if (IATA_PATTERN.test(origin ?? '') && origin === destination) {

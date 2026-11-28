@@ -3,6 +3,9 @@
 // tests. They must never be shown to customers as real. The UI shows mode "mock" as
 // "Development fixture". Output depends only on the input, never on time or random
 // values, so tests are repeatable.
+//
+// This catalogue covers a few routes only. An empty result from this adapter means only that
+// the fixture has no offer for the route. It is NOT evidence that a real route is unavailable.
 
 import type { CurrencyCode } from '../../../core/src/money.ts';
 import { money } from '../../../core/src/money.ts';

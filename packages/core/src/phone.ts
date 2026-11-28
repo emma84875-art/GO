@@ -1,27 +1,13 @@
 // International phone validation. Accepts E.164 (+ then up to 15 digits) after
-// removing spaces, dashes, brackets and dots. The country list is a SUBSET used for
-// the nationality and dialling-code picker. Extend it to the full ISO list before
-// launch.
+// removing spaces, dashes, brackets and dots. Country codes come from the full ISO 3166-1
+// list in countries.ts. Dialling codes are not held here: no code reads them, and no
+// verified dialling-code source is in the repository.
 
-export interface Country {
-  readonly iso: string; // ISO 3166-1 alpha-2
-  readonly name: string;
-  readonly dialingCode: string; // digits only, no plus
-}
+import { ISO_COUNTRIES, isKnownCountry } from './countries.ts';
 
-export const COUNTRIES: readonly Country[] = [
-  { iso: 'NG', name: 'Nigeria', dialingCode: '234' },
-  { iso: 'GH', name: 'Ghana', dialingCode: '233' },
-  { iso: 'GB', name: 'United Kingdom', dialingCode: '44' },
-  { iso: 'US', name: 'United States', dialingCode: '1' },
-  { iso: 'AE', name: 'United Arab Emirates', dialingCode: '971' },
-  { iso: 'FR', name: 'France', dialingCode: '33' },
-  { iso: 'TR', name: 'Türkiye', dialingCode: '90' },
-];
-
-export function isKnownCountry(iso: string): boolean {
-  return COUNTRIES.some((country) => country.iso === iso);
-}
+export type Country = (typeof ISO_COUNTRIES)[number];
+export const COUNTRIES = ISO_COUNTRIES;
+export { isKnownCountry };
 
 export interface PhoneResult {
   readonly valid: boolean;

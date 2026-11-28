@@ -2,6 +2,8 @@
 // destination-specific rules (document validity, name formats, age bands) are data,
 // added per supplier and per route later.
 
+import { isKnownCountry } from './countries.ts';
+
 export type PassengerType = 'adult' | 'child' | 'infant';
 
 export interface PassengerInput {
@@ -62,8 +64,8 @@ export function validatePassenger(input: PassengerInput, travelDate: string): Pa
     errors.push('Date of birth is not plausible.');
   }
 
-  if (!NATIONALITY_PATTERN.test(input.nationality)) {
-    errors.push('Nationality must be a two-letter country code.');
+  if (!NATIONALITY_PATTERN.test(input.nationality) || !isKnownCountry(input.nationality)) {
+    errors.push('Nationality must be a country code from the ISO 3166-1 list, such as "NG".');
   }
 
   if (errors.length > 0) return { valid: false, errors };
