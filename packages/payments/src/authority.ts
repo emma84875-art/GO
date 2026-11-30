@@ -3,10 +3,23 @@
 //
 // The payment functions it calls are in supabase/migrations/20261129000000_payment_authority.sql (start, bind, read) and
 // in the Phase 19.1 migration (apply_payment_provider_event, which applies a provider result after verification).
-// Capture uses request_payment_capture, which is not yet connected to the application (docs/26, section 5).
+// Capture, refund request and refund confirmation are connected here in Phase 19.3 (docs/27). The database still refuses
+// capture until every ticket is independently verified, and no code path verifies tickets yet (docs/27, blockers).
 
 import { sqlText } from '../../operations/src/postgres-ledger.ts';
-import type { SqlExecutor } from '../../operations/src/sql-executor.ts';
+import { LedgerDatabaseError, type SqlExecutor } from '../../operations/src/sql-executor.ts';
+
+// The database explicitly refused the request (SQLSTATE 23514, check_violation). A refusal raised by the payment functions
+// is raised before any change, and the statement is rolled back, so the caller may rely on "nothing changed". Every other
+// failure of a database call is ambiguous: the request may have been recorded before the reply was lost.
+export class PaymentRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PaymentRefusedError';
+  }
+}
+
+const REFUSAL_SQLSTATE = '23514';
 
 export interface PaymentRow {
   readonly id: string;
@@ -52,6 +65,12 @@ export interface PaymentAuthority {
   load(paymentId: string): Promise<PaymentRow | null>;
   findByReference(reference: string): Promise<PaymentRow | null>;
   applyProviderEvent(input: ProviderEventInput): Promise<ProviderEventResult>;
+  // Step 1 of capture. Refused by the database unless every ticket of the booking is verified (Phase 19.1).
+  requestCapture(paymentId: string, workflow: string): Promise<void>;
+  // Step 1 of a refund, for a cancelled booking only. Moves a captured payment to refund_pending.
+  requestRefund(paymentId: string, workflow: string): Promise<void>;
+  // Step 2 of a refund. Accepted only with a provider lookup that matches the captured amount and currency.
+  confirmRefund(paymentId: string, amountMinor: number, currency: string, workflow: string): Promise<'applied' | 'no_change'>;
 }
 
 function toRow(json: string): PaymentRow | null {
@@ -118,5 +137,35 @@ export class PostgresPaymentAuthority implements PaymentAuthority {
       throw new Error('The database returned an unknown provider event result.');
     }
     return result as ProviderEventResult;
+  }
+
+  // Throws PaymentRefusedError only for an explicit database refusal, where nothing changed. Any other error is ambiguous
+  // and is rethrown as is, so the caller records the request as unknown.
+  async requestCapture(paymentId: string, workflow: string): Promise<void> {
+    if (!UUID.test(paymentId)) throw new RangeError('payment id must be a uuid');
+    try {
+      await this.#sql(`select public.request_payment_capture(${sqlText(paymentId)}::uuid, ${sqlText(workflow)});`);
+    } catch (error) {
+      if (error instanceof LedgerDatabaseError && error.code === REFUSAL_SQLSTATE) {
+        throw new PaymentRefusedError('The database refused the capture request. Nothing changed.');
+      }
+      throw error;
+    }
+  }
+
+  async requestRefund(paymentId: string, workflow: string): Promise<void> {
+    if (!UUID.test(paymentId)) throw new RangeError('payment id must be a uuid');
+    await this.#sql(`select public.app_payment_request_refund(${sqlText(paymentId)}::uuid, ${sqlText(workflow)});`);
+  }
+
+  async confirmRefund(paymentId: string, amountMinor: number, currency: string, workflow: string): Promise<'applied' | 'no_change'> {
+    if (!UUID.test(paymentId)) throw new RangeError('payment id must be a uuid');
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new RangeError('refund amount must be a positive integer');
+    const result = (await this.#sql(
+      `select public.app_payment_confirm_refund(${sqlText(paymentId)}::uuid, ${amountMinor}::bigint, ${sqlText(currency)}::char(3), ` +
+      `'provider_lookup', ${sqlText(workflow)});`,
+    )).trim();
+    if (result !== 'applied' && result !== 'no_change') throw new Error('The database returned an unknown refund result.');
+    return result;
   }
 }

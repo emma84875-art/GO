@@ -29,12 +29,23 @@ describe('start-up', () => {
 });
 
 describe('the composition root is not wired to non-authoritative flows', () => {
-  test('it does not import the in-memory payment flow, webhook, store, or the fulfilment orchestrator', async () => {
+  test('it does not import the in-memory payment flow, webhook, stores, or the test doubles', async () => {
     const { readFileSync } = await import('node:fs');
     const { fileURLToPath } = await import('node:url');
     const source = readFileSync(fileURLToPath(new URL('../src/application.ts', import.meta.url)), 'utf8');
-    for (const forbidden of ['payment-flow.ts', 'payments/src/webhook.ts', 'payments/src/store.ts', 'fulfilment/src/orchestrator.ts', 'fulfilment/src/store.ts']) {
+    for (const forbidden of [
+      'payment-flow.ts', 'payments/src/webhook.ts', 'payments/src/store.ts', 'fulfilment/src/store.ts',
+      'fixture-store.ts', 'memory-authorities.ts', 'MemoryOperationLedger',
+    ]) {
       assert.equal(source.includes(forbidden), false, `application.ts must not import ${forbidden}`);
     }
+  });
+
+  test('the fulfilment flow runs only on the database authorities', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const source = readFileSync(fileURLToPath(new URL('../src/application.ts', import.meta.url)), 'utf8');
+    assert.ok(source.includes('PostgresBookingAuthority'));
+    assert.equal(source.includes('FulfilmentStore'), false);
   });
 });

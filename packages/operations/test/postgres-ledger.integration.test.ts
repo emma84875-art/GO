@@ -119,7 +119,7 @@ describe('database adapter (integration)', { skip }, () => {
       created += 1;
       return createOrder(...args);
     };
-    await assert.rejects(placeOrder(harness.deps, FUL, bookingId, NOW), LedgerDatabaseError);
+    await assert.rejects(placeOrder(harness.deps, FUL, bookingId, harness.passengers, NOW), LedgerDatabaseError);
     assert.equal(created, 0);
   });
 });
@@ -127,7 +127,10 @@ describe('database adapter (integration)', { skip }, () => {
 describe('concurrency through the database (integration)', { skip }, () => {
   test('eight concurrent placeOrder calls send one supplier order and every caller sees one booking state', async () => {
     const bookingId = randomUUID();
-    const harnesses = await Promise.all(Array.from({ length: 8 }, () => buildHarness({ bookingId, ledger: ledger() })));
+    // One booking and one payment are shared by all eight callers, as they would be across processes in production.
+    const first = await buildHarness({ bookingId, ledger: ledger() });
+    const rest = await Promise.all(Array.from({ length: 7 }, () => buildHarness({ bookingId, ledger: ledger(), shared: first.shared })));
+    const harnesses = [first, ...rest];
     let externalCalls = 0;
     for (const h of harnesses) {
       const createOrder = h.supplier.createOrder!.bind(h.supplier);
@@ -136,7 +139,7 @@ describe('concurrency through the database (integration)', { skip }, () => {
         return createOrder(...args);
       };
     }
-    const outcomes = await Promise.all(harnesses.map((h) => placeOrder(h.deps, FUL, bookingId, NOW)));
+    const outcomes = await Promise.all(harnesses.map((h) => placeOrder(h.deps, FUL, bookingId, h.passengers, NOW)));
     assert.equal(externalCalls, 1);
     // Late callers read the recorded result; early callers saw the live lease and returned without an order.
     const orderIds = new Set(outcomes.map((rec) => rec.orderId).filter((id) => id !== null));
@@ -187,7 +190,7 @@ describe('restarts (integration, separate processes)', { skip }, () => {
     assert.equal(row?.resultRef, orderId);
   });
 
-  test('a capture sent before a crash is not sent again after restart; the booking waits for a person', async () => {
+  test('a capture whose process crashed is not sent again by the restart; the provider status decides what happens next (D1)', async () => {
     const bookingId = randomUUID();
     const crashed = runWorker('capture', bookingId, 1, 'crash');
     assert.equal(crashed.exitCode, 3);
@@ -195,11 +198,21 @@ describe('restarts (integration, separate processes)', { skip }, () => {
 
     await sleep(1200);
     const after = runWorker('capture', bookingId, 1, 'normal');
-    assert.equal(after.result.externalCalls, 0, 'the provider capture is not sent again');
-    assert.match(String(after.result.blockedReason), /needs_reconciliation/);
+    // The restart lapses the abandoned attempt to unknown and reconciles it from provider status (the fixture still reports
+    // the authorisation, so the capture was not applied). Nothing is sent by the restart itself.
+    assert.equal(after.result.externalCalls, 0, 'the provider capture is not sent again by the restart');
+    assert.equal(after.result.status, 'verified', 'the booking stays verified');
     // The capture key is the intent reference plus ':capture:1' (payment-flow.ts). The intent reference is derived from the booking.
     const row = await ledger().byKey('payment.capture_request', `booking:${bookingId}:payment_authorise:1:capture:1`);
-    assert.equal(row?.status, 'unknown');
+    assert.equal(row?.status, 'failed_retryable');
+    assert.equal(row?.failureCode, 'capture_declined');
+    const events = (await ledger().attempts(row!.id)).map((a) => a.event);
+    assert.ok(events.includes('lease_expired_unknown'), 'the abandoned attempt was lapsed to unknown first');
+
+    // A later process, with nothing carried over, must not initiate the capture either: no provider is approved for a same-key retry.
+    const later = runWorker('capture', bookingId, 1, 'normal');
+    assert.equal(later.result.externalCalls, 0, 'a later process does not initiate the capture');
+    assert.equal((await ledger().byKey('payment.capture_request', `booking:${bookingId}:payment_authorise:1:capture:1`))?.status, 'failed_retryable');
   });
 });
 
@@ -208,7 +221,7 @@ describe('cancellation through the database (integration)', { skip }, () => {
     const bookingId = randomUUID();
     const l = ledger();
     const harness = await buildHarness({ bookingId, ledger: l });
-    const placed = await placeOrder(harness.deps, FUL, bookingId, NOW);
+    const placed = await placeOrder(harness.deps, FUL, bookingId, harness.passengers, NOW);
     assert.ok(placed.orderId, 'the order was placed');
 
     let cancelCalls = 0;
@@ -216,7 +229,7 @@ describe('cancellation through the database (integration)', { skip }, () => {
       cancelCalls += 1;
       throw new SupplierUnavailableError('timeout', 'Reply lost');
     };
-    const pending = await cancelBooking(harness.deps, FUL, bookingId, NOW);
+    const pending = await cancelBooking(harness.deps, FUL, bookingId, harness.passengers, NOW);
     assert.equal(pending.status, 'cancellation_pending');
     assert.equal(cancelCalls, 1);
     const key = `booking:${bookingId}:supplier_cancel:1`;

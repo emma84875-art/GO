@@ -7,7 +7,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { Offer } from '../../flights/src/supplier.ts';
-import { FulfilmentStore } from '../../fulfilment/src/store.ts';
+import { FixtureRecordStore as FulfilmentStore } from '../../fulfilment/test/fixtures/fixture-store.ts';
 import type { FulfilmentStatus } from '../../fulfilment/src/status.ts';
 import { customerStatus } from '../../fulfilment/src/status.ts';
 import type { AuditEntry } from '../../payments/src/store.ts';

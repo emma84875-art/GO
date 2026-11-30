@@ -15,6 +15,8 @@ AUTHORITY_MIGRATION="20261129000000_payment_authority.sql"
 AUTHORITY_ROLLBACK="${ROOT}/supabase/rollbacks/20261129000000_payment_authority.down.sql"
 GUARDS_MIGRATION="20261130000000_payment_guards.sql"
 GUARDS_ROLLBACK="${ROOT}/supabase/rollbacks/20261130000000_payment_guards.down.sql"
+FULFIL_MIGRATION="20261201000000_fulfilment_authority.sql"
+FULFIL_ROLLBACK="${ROOT}/supabase/rollbacks/20261201000000_fulfilment_authority.down.sql"
 
 for name in "${TEST_DB}" "${ROUNDTRIP_DB}"; do
   if [[ "${name}" != *test* ]]; then
@@ -46,11 +48,24 @@ build_database "${TEST_DB}"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/operation_ledger.sql"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/payment_authority.sql"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/payment_guards.sql"
+"${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/fulfilment_authority.sql"
 
-# 2. Rollback round trip on a fresh database. Roll back 19.2 (refused if the ledger holds data), check its objects are
-#    gone, re-apply it and re-run its checks. Then roll back 19.1, check the legacy model is back, re-apply both and
-#    re-run the checks.
+# 2. Rollback round trip on a fresh database. Roll back 19.3 (refused if it holds data), check its objects are gone,
+#    re-apply it and re-run its checks, then roll it back again so the older rollbacks can run. Roll back 19.1 guards and
+#    authority, then 19.2 (refused if the ledger holds data), check each one's objects are gone, and re-apply them with
+#    their checks. Then roll back 19.1 lifecycle, check the legacy model is back, re-apply everything in order and re-run
+#    the checks. 19.3 is re-applied last, after the 19.2 and 19.1 objects it depends on.
 build_database "${ROUNDTRIP_DB}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${FULFIL_ROLLBACK}"
+fulfil_functions="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'app_booking_%' or p.proname in ('app_payment_request_refund', 'app_payment_confirm_refund'));")"
+if [[ "${fulfil_functions}" != "0" ]]; then
+  echo "Rollback check failed: expected the 19.3 functions to be gone, found ${fulfil_functions}." >&2
+  exit 1
+fi
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FULFIL_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/fulfilment_authority.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${FULFIL_ROLLBACK}"
+
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${GUARDS_ROLLBACK}"
 guard_objects="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from pg_trigger where tgname in ('payments_immutable_guard', 'bookings_price_guard') and not tgisinternal;")"
 if [[ "${guard_objects}" != "0" ]]; then
@@ -89,13 +104,16 @@ fi
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/payment_guards.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${LEDGER_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/operation_ledger.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FULFIL_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/fulfilment_authority.sql"
 
 # 3. Concurrency: parallel sessions against their own disposable database.
 LEDGER_DB="${LEDGER_DB:-booking_ledger_concurrency_test}" bash "${ROOT}/scripts/test-ledger-concurrency.sh"
 
-# 4. Application checks: the TypeScript execution paths against the disposable test database. Restart checks run
+# 4. Application checks: the TypeScript execution paths against the disposable test database (payments, durable fulfilment). Restart checks run
 #    the order worker in separate processes, so no in-memory state survives between runs.
 LEDGER_INTEGRATION=1 PGDATABASE="${TEST_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/packages/operations/test/postgres-ledger.integration.test.ts"
 LEDGER_INTEGRATION=1 PGDATABASE="${TEST_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/packages/app/test/app.integration.test.ts"
+LEDGER_INTEGRATION=1 PGDATABASE="${TEST_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/packages/fulfilment/test/fulfilment.integration.test.ts"
 
 echo "Database checks passed."

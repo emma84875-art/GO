@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { AccessDeniedError, type Actor } from '../../portal/src/access.ts';
 import type { PortalBooking } from '../../portal/src/model.ts';
 import { Outbox, RecordingAdapter, UnconfiguredEmailAdapter, type NotificationAdapter } from '../../portal/src/notifications.ts';
-import { FulfilmentStore } from '../../fulfilment/src/store.ts';
+import { FixtureRecordStore as FulfilmentStore } from '../../fulfilment/test/fixtures/fixture-store.ts';
 import type { FulfilmentStatus } from '../../fulfilment/src/status.ts';
 import type { Offer } from '../../flights/src/supplier.ts';
 import { SupportService, REFUNDS_DISABLED, type RefundGate, type ServiceConfig } from '../src/service.ts';

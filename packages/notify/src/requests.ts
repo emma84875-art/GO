@@ -8,7 +8,7 @@
 import { formatLocal } from './render.ts';
 import type { TemplateDataMap, TemplateId, Itinerary } from './templates.ts';
 import { ticketsVerified, paymentCaptured, paymentFailed, type Verdict } from './verified.ts';
-import type { FulfilmentRecord } from '../../fulfilment/src/store.ts';
+import type { FulfilmentRecord } from '../../fulfilment/src/record.ts';
 import { customerStatus, type FulfilmentStatus } from '../../fulfilment/src/status.ts';
 import type { PaymentStatus } from '../../payments/src/state.ts';
 import { customerRefundWording, type Eligibility, type RefundStatus } from '../../support/src/refunds.ts';

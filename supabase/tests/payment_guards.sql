@@ -155,16 +155,22 @@ select pg_temp.expect_refused(
   'A refund is recorded only from a verified provider event', 'C11 refunded_minor needs a verified provider event');
 
 -- Price on bookings. Once a booking has left draft, its display amount and currency are fixed.
+-- These run as the table owner so that the trigger guard, not the privilege check, is what refuses them. The service role
+-- has no UPDATE on bookings at all (Phase 19.3 D5; checked in fulfilment_authority.sql).
+reset role;
 select pg_temp.expect_error(
   $$update public.bookings set display_amount_minor = 1 where id = '00000000-0000-0000-0000-0000000019e2'$$, '23514',
   'C9 a quoted booking price cannot change');
 select pg_temp.expect_error(
   $$update public.bookings set display_currency = 'GBP' where id = '00000000-0000-0000-0000-0000000019e2'$$, '23514',
   'C10 a quoted booking currency cannot change');
+set role service_role;
 
 -- Part D. Allowed changes still work.
--- D1: a draft booking's price can still be set.
+-- D1: a draft booking's price can still be set (as the table owner; see C9 above).
+reset role;
 update public.bookings set display_amount_minor = 160000 where id = '00000000-0000-0000-0000-0000000019e4';
+set role service_role;
 do $$
 begin
   if (select display_amount_minor from public.bookings where id = '00000000-0000-0000-0000-0000000019e4') <> 160000 then

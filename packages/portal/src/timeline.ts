@@ -7,7 +7,7 @@
 // Staff timelines combine booking history and payment audit entries. Customer timelines show only
 // status changes, worded with the customer category labels, and no payment internals.
 
-import type { HistoryEntry } from '../../fulfilment/src/store.ts';
+import type { HistoryEntry } from '../../fulfilment/src/record.ts';
 import type { AuditEntry } from '../../payments/src/store.ts';
 import { categoryLabel } from './status-category.ts';
 

@@ -138,13 +138,12 @@ begin
   end;
   reset role;
 
-  -- 10. The service role (server code) can progress a booking through the lifecycle.
+  -- 10. The service role (server code) can progress a booking through the lifecycle, but only through the
+  -- authorised transition function. A direct status update is refused (Phase 19.3 D5; checked in fulfilment_authority.sql).
   set local role service_role;
-  update public.bookings
-     set booking_status = 'quoted', quoted_at = now()
-   where id = '00000000-0000-0000-0000-0000000000a1';
-  get diagnostics n = row_count;
-  if n <> 1 then raise exception 'FAIL 10: service role update affected % rows', n; end if;
+  if public.app_booking_transition('00000000-0000-0000-0000-0000000000a1', 'quoted', 'quote_created', 'fixture', now()) <> 'quoted' then
+    raise exception 'FAIL 10: the service role could not quote the booking through the transition function';
+  end if;
   reset role;
 
   -- 11. A booking cannot skip stages: tickets cannot be recorded as issued from draft.

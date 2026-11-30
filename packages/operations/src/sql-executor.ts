@@ -22,6 +22,9 @@ import { spawn } from 'node:child_process';
 
 export type SqlExecutor = (sql: string) => Promise<string>;
 
+// `code` is the SQLSTATE when the database raised the error (for example '23514' for check_violation), so a caller can
+// tell an explicit refusal from an ambiguous failure. It is 'database_error' when no SQLSTATE was reported, such as a
+// connection failure.
 export class LedgerDatabaseError extends Error {
   readonly code: string;
   constructor(code: string, message: string) {
@@ -30,6 +33,10 @@ export class LedgerDatabaseError extends Error {
     this.code = code;
   }
 }
+
+// psql prints "psql:<file>:<line>: ERROR:  <SQLSTATE>" when \set VERBOSITY sqlstate is in effect (see psqlExecutor). The
+// prefix before ERROR: varies with the input, so only the end of the line is anchored: a message is never a bare code.
+const SQLSTATE_LINE = /ERROR:\s+([0-9A-Z]{5})\s*$/m;
 
 export function psqlExecutor(env: NodeJS.ProcessEnv = process.env, psqlBinary = 'psql'): SqlExecutor {
   return (sql: string) =>
@@ -48,10 +55,12 @@ export function psqlExecutor(env: NodeJS.ProcessEnv = process.env, psqlBinary = 
           return;
         }
         // stderr may echo parts of the statement, so it is attached for the caller's own debugging but not in the message.
-        const error = new LedgerDatabaseError('database_error', `Ledger database call failed (psql exit ${code}).`);
+        const sqlstate = SQLSTATE_LINE.exec(stderr)?.[1];
+        const error = new LedgerDatabaseError(sqlstate ?? 'database_error', `Ledger database call failed (psql exit ${code}).`);
         (error as Error & { detail?: string }).detail = stderr.trim();
         reject(error);
       });
-      child.stdin.end(sql);
+      // VERBOSITY sqlstate makes psql print the SQLSTATE of a failed statement, and nothing else of the statement.
+      child.stdin.end(`\\set VERBOSITY sqlstate\n${sql}`);
     });
 }

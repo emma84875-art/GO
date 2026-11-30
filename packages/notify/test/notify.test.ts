@@ -5,7 +5,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { FulfilmentStore, type FulfilmentRecord } from '../../fulfilment/src/store.ts';
+import { FixtureRecordStore as FulfilmentStore } from '../../fulfilment/test/fixtures/fixture-store.ts';
+import type { FulfilmentRecord } from '../../fulfilment/src/record.ts';
 import type { FulfilmentStatus } from '../../fulfilment/src/status.ts';
 import type { Offer } from '../../flights/src/supplier.ts';
 import { escapeHtml, formatMoney, RenderError, safeHttpsUrl, safeText } from '../src/render.ts';

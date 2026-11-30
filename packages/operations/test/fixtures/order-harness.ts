@@ -1,24 +1,30 @@
-// Builds the state an order or capture needs, from fixtures only. Used by the process worker and the integration
-// tests. Every value is deterministic for a given booking id, so a fresh process rebuilds the same keys. Booking,
-// payment and supplier state is in memory here, as it is in the application today. Only the operation ledger is
-// durable, and the restart tests check exactly that.
+// Builds the state an order or capture needs, from fixtures only. Used by the process worker and the integration tests.
+// Every value is deterministic for a given booking id, so a fresh process rebuilds the same keys.
+//
+// Booking and payment state here is held by the TEST DOUBLES that apply the database's rules (memory-authorities.ts).
+// The operation ledger is the real PostgreSQL ledger, and that is what these restart and concurrency tests check. Callers
+// that need several harnesses to see one booking pass the same `shared` state to each (the concurrency test does).
 
 import { FixtureOrderSupplier, type OrderKnobs } from '../../../fulfilment/src/fixture-orders.ts';
-import { FulfilmentStore, type FulfilmentRecord } from '../../../fulfilment/src/store.ts';
 import type { FulfilmentDeps } from '../../../fulfilment/src/orchestrator.ts';
+import { MemoryBookingAuthority, MemoryPaymentAuthority } from '../../../fulfilment/test/fixtures/memory-authorities.ts';
 import type { HoldPassenger, Offer } from '../../../flights/src/supplier.ts';
-import { FixturePaymentProvider, FIXTURE_WEBHOOK_HEADER } from '../../../payments/src/adapters/fixture.ts';
-import { PaymentStore } from '../../../payments/src/store.ts';
-import { startPayment } from '../../../payments/src/payment-flow.ts';
-import { processWebhook } from '../../../payments/src/webhook.ts';
+import { FixturePaymentProvider } from '../../../payments/src/adapters/fixture.ts';
+import { money } from '../../../core/src/money.ts';
 import type { OperationLedger } from '../../src/ledger.ts';
 import type { Actor } from '../../../auth/src/actor.ts';
 
 export const NOW = '2026-11-12T09:30:00Z';
 export const HOLD_EXPIRY = '2026-11-12T10:00:00Z';
 export const FUL: Actor = { kind: 'system', service: 'fulfilment' };
-const PAY: Actor = { kind: 'system', service: 'payments' };
 const SECRET = 'fixture-secret';
+const PAYMENT_ID = 'pay_harness';
+
+export interface SharedState {
+  readonly bookings: MemoryBookingAuthority;
+  readonly paymentAuth: MemoryPaymentAuthority;
+  readonly payments: FixturePaymentProvider;
+}
 
 export interface HarnessOptions {
   readonly bookingId: string;
@@ -26,16 +32,19 @@ export interface HarnessOptions {
   readonly knobs?: OrderKnobs;
   readonly externalLeaseSeconds?: number;
   readonly status?: 'authorised' | 'verified';
+  readonly shared?: SharedState;
 }
 
 export interface Harness {
   readonly deps: FulfilmentDeps;
   readonly supplier: FixtureOrderSupplier;
   readonly payments: FixturePaymentProvider;
-  readonly payStore: PaymentStore;
-  readonly store: FulfilmentStore;
+  readonly bookings: MemoryBookingAuthority;
+  readonly paymentAuth: MemoryPaymentAuthority;
+  readonly passengers: readonly HoldPassenger[];
   readonly offer: Offer;
-  readonly intentId: string;
+  readonly paymentId: string;
+  readonly shared: SharedState;
 }
 
 export async function buildHarness(options: HarnessOptions): Promise<Harness> {
@@ -43,32 +52,39 @@ export async function buildHarness(options: HarnessOptions): Promise<Harness> {
   const [offer] = await supplier.search({
     origin: 'LOS', destination: 'LHR', departureDate: '2026-12-01', passengers: 1, cabin: 'economy', displayCurrency: 'NGN',
   });
-  const payments = new FixturePaymentProvider(SECRET);
-  const payStore = new PaymentStore();
-  const started = await startPayment(payStore, PAY, payments, supplier, {
-    bookingId: options.bookingId, holdId: 'hold_1', holdExpiresAtUtc: HOLD_EXPIRY, offer, totalMinor: offer.displayPrice.amountMinor,
-    currency: 'NGN', customerEmail: 'ada@example.com',
-  }, { productionEnabled: false }, NOW);
-  if (started.status !== 'initiated') throw new Error(`payment did not start: ${started.status}`);
-  const intent = payStore.getIntent(started.intentId)!;
-  payments.setState(intent.providerRef!, 'authorised', intent.amount);
-  const raw = JSON.stringify({
-    id: `evt-${options.bookingId}-auth`, event: 'authorised', providerRef: intent.providerRef,
-    amount: intent.amount.amountMinor, currency: 'NGN', state: 'authorised',
-  });
-  await processWebhook(payStore, payments, raw, { [FIXTURE_WEBHOOK_HEADER]: payments.sign(raw) }, NOW);
-
-  const store = new FulfilmentStore();
   const passengers: HoldPassenger[] = [{ type: 'adult', firstName: 'Ada', lastName: 'Okafor', dateOfBirth: '1990-05-14', nationality: 'NG' }];
-  // A restored booking starts in the status it had when its state was last saved. The payment intent is still authorised.
-  const record: FulfilmentRecord = {
-    bookingId: options.bookingId, status: options.status ?? 'authorised', intentId: intent.id, offer, passengers,
-    totalMinor: offer.displayPrice.amountMinor, currency: 'NGN', holdExpiresAtUtc: HOLD_EXPIRY, orderId: null,
-    bookingReference: null, documents: [], lockedReason: null, blockedReason: null,
-  };
-  store.create(record);
+
+  let shared = options.shared;
+  if (!shared) {
+    const bookings = new MemoryBookingAuthority();
+    const paymentAuth = new MemoryPaymentAuthority(bookings);
+    const payments = new FixturePaymentProvider(SECRET);
+    const amount = money(offer.displayPrice.amountMinor, 'NGN');
+    // The payment reference is the one the capture key is derived from, so a restarted process rebuilds the same key.
+    const reference = `booking:${options.bookingId}:payment_authorise:1`;
+    bookings.seed({
+      id: options.bookingId, status: options.status ?? 'authorised', offer, holdExpiresAtUtc: HOLD_EXPIRY,
+      displayAmountMinor: offer.displayPrice.amountMinor, displayCurrency: 'NGN', livePaymentId: PAYMENT_ID,
+    });
+    const initiated = await payments.initiate({ reference, amount, customerEmail: 'ada@example.com', expiresAtUtc: HOLD_EXPIRY, mode: 'authorise' });
+    payments.setState(initiated.providerRef, 'authorised', amount);
+    paymentAuth.seed({
+      id: PAYMENT_ID, bookingId: options.bookingId, provider: 'fixture', providerReference: initiated.providerRef, reference,
+      amountMinor: amount.amountMinor, currency: 'NGN', status: 'authorised', capturedMinor: 0, refundedMinor: 0, expiresAtUtc: HOLD_EXPIRY,
+    });
+    shared = { bookings, paymentAuth, payments };
+  }
+
   const deps: FulfilmentDeps = {
-    supplier, payments, payStore, store, ledger: options.ledger, externalLeaseSeconds: options.externalLeaseSeconds,
+    supplier,
+    payments: shared.payments,
+    paymentAuthority: shared.paymentAuth,
+    bookings: shared.bookings,
+    ledger: options.ledger,
+    externalLeaseSeconds: options.externalLeaseSeconds,
   };
-  return { deps, supplier, payments, payStore, store, offer, intentId: intent.id };
+  return {
+    deps, supplier, payments: shared.payments, bookings: shared.bookings, paymentAuth: shared.paymentAuth,
+    passengers, offer, paymentId: PAYMENT_ID, shared,
+  };
 }

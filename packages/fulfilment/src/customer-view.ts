@@ -3,7 +3,7 @@
 
 import type { TicketDocument, HoldPassenger } from '../../flights/src/supplier.ts';
 import { customerStatus, type CustomerStatusView } from './status.ts';
-import type { FulfilmentRecord } from './store.ts';
+import type { FulfilmentRecord } from './record.ts';
 import { passengersFor, ticketsFor, type PassengerView, type TicketView } from './privacy.ts';
 
 export interface CustomerScreen {

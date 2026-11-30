@@ -6,11 +6,14 @@
 //
 // Nothing here is authoritative in memory. A restart loses nothing, because every decision is read from the database.
 //
-// Not connected here, and not implemented (docs/26, section 5): booking creation and its profile link, supplier orders,
-// capture, release and refund. Booking state and the fulfilment flow stay in their in-memory modules and are not
-// authoritative. They must not be wired here until the booking integration in docs/26 is complete.
+// Phase 19.3 (docs/27) adds the booking authority and the fulfilment flow's dependencies. Booking status, supplier order
+// id, ticket coverage and hold expiry are read and written only in the database. Still not connected here: booking
+// creation and its profile link (the quote path), and ticket verification, which no code path performs yet. Without
+// verification the database refuses every capture, so no booking reaches 'captured' in production.
 
 import type { Actor } from '../../auth/src/actor.ts';
+import { PostgresBookingAuthority } from '../../fulfilment/src/booking-authority.ts';
+import type { FulfilmentDeps, OrderSupplier } from '../../fulfilment/src/orchestrator.ts';
 import { PostgresOperationLedger } from '../../operations/src/postgres-ledger.ts';
 import type { SqlExecutor } from '../../operations/src/sql-executor.ts';
 import { PostgresPaymentAuthority, type PaymentRow } from '../../payments/src/authority.ts';
@@ -42,17 +45,42 @@ const REQUIRED_FUNCTIONS = [
   'public.apply_payment_provider_event(text, text, text, text, text, bigint, bpchar, timestamptz, text, text)',
   'public.reconcile_operation(uuid, text, text, text, text, text, text)',
   'public.begin_operation(text, text, uuid, text, text, text, text, text, integer)',
+  'public.request_payment_capture(uuid, text)',
+  'public.app_payment_request_refund(uuid, text)',
+  'public.app_payment_confirm_refund(uuid, bigint, bpchar, text, text)',
+  'public.app_booking_load(uuid)',
+  'public.app_booking_set_terms(uuid, jsonb, timestamptz, text)',
+  'public.app_booking_transition(uuid, text, text, text, timestamptz)',
+  'public.app_booking_record_order(uuid, text, text, jsonb)',
+  'public.app_booking_set_coverage(uuid, jsonb)',
+  'public.app_booking_history(uuid)',
 ] as const;
 
 export class Application {
   readonly ledger: PostgresOperationLedger;
   readonly authority: PostgresPaymentAuthority;
+  readonly bookings: PostgresBookingAuthority;
   readonly #options: ApplicationOptions;
 
   constructor(options: ApplicationOptions) {
     this.#options = options;
     this.ledger = new PostgresOperationLedger(options.sql);
     this.authority = new PostgresPaymentAuthority(options.sql);
+    this.bookings = new PostgresBookingAuthority(options.sql);
+  }
+
+  // The fulfilment flow's dependencies, built from the database authorities. The supplier is the caller's choice: a live
+  // adapter in production, a fixture in tests. Nothing here holds booking state.
+  fulfilmentDeps(supplier: OrderSupplier, externalLeaseSeconds?: number): FulfilmentDeps {
+    return {
+      supplier,
+      payments: this.#options.provider,
+      paymentAuthority: this.authority,
+      bookings: this.bookings,
+      ledger: this.ledger,
+      productionEnabled: this.#options.productionEnabled === true,
+      externalLeaseSeconds,
+    };
   }
 
   startPayment(actor: Actor, request: StartRequest, nowUtc: string): Promise<StartOutcome> {

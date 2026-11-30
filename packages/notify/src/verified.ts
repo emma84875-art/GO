@@ -6,7 +6,7 @@
 // Payment confirmation: the payment intent must be captured. Capture only happens after tickets
 // are issued (docs/12, docs/13).
 
-import type { FulfilmentRecord } from '../../fulfilment/src/store.ts';
+import type { FulfilmentRecord } from '../../fulfilment/src/record.ts';
 import { ticketsVisible } from '../../core/src/booking-lifecycle.ts';
 import type { PaymentStatus } from '../../payments/src/state.ts';
 

@@ -35,7 +35,7 @@ if (mode === 'place') {
     if (crash) finish({ mode }, 3);
     return createOrder(...args);
   };
-  const rec = await placeOrder(harness.deps, FUL, bookingId, NOW);
+  const rec = await placeOrder(harness.deps, FUL, bookingId, harness.passengers, NOW);
   finish({ mode, status: rec.status, orderId: rec.orderId, lockedReason: rec.lockedReason }, 0);
 }
 
@@ -47,7 +47,7 @@ if (mode === 'capture') {
     if (crash) finish({ mode }, 3);
     return capture(...args);
   };
-  const rec = await captureIfVerified(harness.deps, FUL, bookingId, NOW);
+  const rec = await captureIfVerified(harness.deps, FUL, bookingId, harness.passengers, NOW);
   finish({ mode, status: rec.status, blockedReason: rec.blockedReason }, 0);
 }
 
