@@ -17,6 +17,8 @@ GUARDS_MIGRATION="20261130000000_payment_guards.sql"
 GUARDS_ROLLBACK="${ROOT}/supabase/rollbacks/20261130000000_payment_guards.down.sql"
 FULFIL_MIGRATION="20261201000000_fulfilment_authority.sql"
 FULFIL_ROLLBACK="${ROOT}/supabase/rollbacks/20261201000000_fulfilment_authority.down.sql"
+HOLDS_MIGRATION="20261215000000_application_holds.sql"
+HOLDS_ROLLBACK="${ROOT}/supabase/rollbacks/20261215000000_application_holds.down.sql"
 
 for name in "${TEST_DB}" "${ROUNDTRIP_DB}"; do
   if [[ "${name}" != *test* ]]; then
@@ -49,6 +51,7 @@ build_database "${TEST_DB}"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/payment_authority.sql"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/payment_guards.sql"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/fulfilment_authority.sql"
+"${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/application_holds.sql"
 
 # 2. Rollback round trip on a fresh database. Roll back 19.3 (refused if it holds data), check its objects are gone,
 #    re-apply it and re-run its checks, then roll it back again so the older rollbacks can run. Roll back 19.1 guards and
@@ -56,6 +59,16 @@ build_database "${TEST_DB}"
 #    their checks. Then roll back 19.1 lifecycle, check the legacy model is back, re-apply everything in order and re-run
 #    the checks. 19.3 is re-applied last, after the 19.2 and 19.1 objects it depends on.
 build_database "${ROUNDTRIP_DB}"
+# Milestone 1 holds are the newest migration, so they roll back first. The rollback must refuse when holds exist.
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${HOLDS_ROLLBACK}"
+holds_objects="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'application_holds';")"
+if [[ "${holds_objects}" != "0" ]]; then
+  echo "Rollback check failed: expected application_holds to be gone, found ${holds_objects}." >&2
+  exit 1
+fi
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOLDS_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/application_holds.sql"
+
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${FULFIL_ROLLBACK}"
 fulfil_functions="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'app_booking_%' or p.proname in ('app_payment_request_refund', 'app_payment_confirm_refund'));")"
 if [[ "${fulfil_functions}" != "0" ]]; then
@@ -109,6 +122,7 @@ fi
 
 # 3. Concurrency: parallel sessions against their own disposable database.
 LEDGER_DB="${LEDGER_DB:-booking_ledger_concurrency_test}" bash "${ROOT}/scripts/test-ledger-concurrency.sh"
+HOLD_DB="${HOLD_DB:-booking_hold_concurrency_test}" bash "${ROOT}/scripts/test-hold-expiry-concurrency.sh"
 
 # 4. Application checks: the TypeScript execution paths against the disposable test database (payments, durable fulfilment). Restart checks run
 #    the order worker in separate processes, so no in-memory state survives between runs.
