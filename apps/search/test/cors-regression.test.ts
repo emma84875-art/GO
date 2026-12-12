@@ -41,11 +41,13 @@ async function listen(server: Server): Promise<{ base: string; close: () => Prom
   return { base: `http://127.0.0.1:${port}`, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
 }
 
+// The departure date must be in the future for the search to pass validation, so it is computed rather than fixed.
+const departureDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const searchBody = JSON.stringify({
   tripType: 'one_way',
   origin: 'LOS',
   destination: 'LHR',
-  departureDate: '2026-12-01',
+  departureDate,
   passengers: { adults: 1 },
   cabin: 'economy',
   displayCurrency: 'USD',
