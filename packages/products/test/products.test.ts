@@ -5,6 +5,7 @@ import { PRODUCT_TYPES, PRODUCT_MILESTONE, isProductType } from '../src/product-
 import { HOLD_TTL_MINUTES, holdExpiresAtUtc, checkHoldConversion } from '../src/holds.ts';
 import { validateOfferSnapshot } from '../src/offer-snapshot.ts';
 import { flightProductIssues } from '../src/flight-rules.ts';
+import { hotelProductIssues } from '../src/hotel-rules.ts';
 
 const validEnvelope = {
   productType: 'hotel',
@@ -70,7 +71,7 @@ describe('application holds', () => {
 
 describe('offer snapshot envelope', () => {
   test('a well-formed envelope passes the shared checks and reports only the missing product rules', () => {
-    assert.deepEqual(validateOfferSnapshot(validEnvelope), [{ code: 'product_rules_not_implemented', path: 'productType' }]);
+    assert.deepEqual(validateOfferSnapshot({ ...validEnvelope, productType: 'car_rental' }), [{ code: 'product_rules_not_implemented', path: 'productType' }]);
   });
 
   test('unknown product types, bad currency, bad amounts and bad expiry are each reported', () => {
@@ -110,7 +111,7 @@ describe('offer snapshot envelope', () => {
   });
 
   test('products without rules yet report missing rules, so none can pass as usable before its milestone', () => {
-    for (const productType of PRODUCT_TYPES.filter((p) => p !== 'flight')) {
+    for (const productType of PRODUCT_TYPES.filter((p) => p !== 'flight' && p !== 'hotel')) {
       assert.equal(validateOfferSnapshot({ ...validEnvelope, productType })[0]?.code, 'product_rules_not_implemented');
     }
   });
@@ -161,5 +162,43 @@ describe('flight product rules', () => {
   test('supplier fields inside a flight body are refused by the shared envelope', () => {
     const issues = validateOfferSnapshot({ ...flightEnvelope, product: { ...flightBody, pnr: 'ABC123' } });
     assert.ok(issues.some((i) => i.code === 'forbidden_field' && i.path === 'product.pnr'));
+  });
+});
+
+// Hotel rules: a complete fixture hotel offer is accepted; each defect is reported at its own path.
+const hotelBody = {
+  offerId: 'fixture_fixture_lagos_marina_standard_double_2027-02-01_2027-02-03_a2_c8',
+  propertyId: 'fixture_lagos_marina',
+  roomTypeId: 'standard_double',
+  checkIn: '2027-02-01',
+  checkOut: '2027-02-03',
+  nights: 2,
+  adults: 2,
+  childAges: [8],
+  lines: [
+    { label: 'Standard double, 2 nights', amountMinor: 17_000_000 },
+    { label: 'Children, 1 × 2 nights', amountMinor: 3_000_000 },
+  ],
+  totalMinor: 20_000_000,
+};
+const hotelEnvelope = { productType: 'hotel', currency: 'NGN', amountMinor: 20_000_000, validUntilUtc: '2099-01-01T00:00:00Z', isFixture: true, product: hotelBody };
+
+describe('hotel product rules', () => {
+  test('a complete fixture hotel offer is accepted by the shared and hotel rules', () => {
+    assert.deepEqual(validateOfferSnapshot(hotelEnvelope), []);
+  });
+
+  test('the stay must have a valid date order and a matching night count', () => {
+    assert.ok(hotelProductIssues({ ...hotelBody, checkOut: '2027-02-01' }).some((i) => i.path === 'product.checkIn'));
+    assert.ok(hotelProductIssues({ ...hotelBody, nights: 3 }).some((i) => i.path === 'product.nights'));
+  });
+
+  test('the price lines must be whole minor-unit amounts that add up to the total', () => {
+    assert.ok(hotelProductIssues({ ...hotelBody, lines: [{ label: 'Room', amountMinor: 1.5 }] }).some((i) => i.path === 'product.lines.0.amountMinor'));
+    assert.ok(hotelProductIssues({ ...hotelBody, totalMinor: 19_000_000 }).some((i) => i.path === 'product.totalMinor'));
+  });
+
+  test('child ages must be whole numbers from 0 to 17', () => {
+    assert.ok(hotelProductIssues({ ...hotelBody, childAges: [18] }).some((i) => i.path === 'product.childAges'));
   });
 });

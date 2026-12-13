@@ -6,6 +6,7 @@
 
 import { isProductType, type ProductType } from './product-types.ts';
 import { flightProductIssues } from './flight-rules.ts';
+import { hotelProductIssues } from './hotel-rules.ts';
 
 export interface OfferSnapshotEnvelope {
   productType: ProductType;
@@ -55,6 +56,7 @@ type ProductRules = (product: Record<string, unknown>) => SnapshotIssue[];
 // Product-specific rule sets. Empty until each product's milestone adds its own rules.
 const PRODUCT_RULES: Partial<Record<ProductType, ProductRules>> = {
   flight: flightProductIssues,
+  hotel: hotelProductIssues,
 };
 
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
