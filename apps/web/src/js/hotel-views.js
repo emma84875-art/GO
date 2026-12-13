@@ -21,7 +21,6 @@ import {
   updateHotelSelection,
 } from './journey-state.js';
 import {
-  FIXTURE_DESTINATIONS,
   HOTEL_SORT_LABELS,
   MAX_GUESTS,
   MAX_ROOMS,
@@ -35,6 +34,7 @@ import {
   nightsWord,
   paramsFromFilters,
   paramsFromStay,
+  priceLimitCurrency,
   roomsWord,
   stayFromParams,
   todayInLagos,
@@ -46,6 +46,7 @@ const MAX_CHILDREN_IN_FORM = 4;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CACHE_LIMIT = 20;
 const cache = new Map(); // search results, kept in memory for the page session only
+let destinationsCache = null; // the destinations the API listed, kept for the page session only
 
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
 
@@ -107,7 +108,7 @@ function remember(key, outcome) {
 
 // ---- The stay form: destination (search only), dates, rooms, adults and children with their ages ----------------------
 
-function stayForm(initial, { showDestination, targetPath, extra = {}, submitLabel }) {
+function stayForm(initial, { showDestination, targetPath, extra = {}, submitLabel, destinations = [] }) {
   const today = todayInLagos();
   const summary = el('div', { class: 'error-summary', id: 'stay-errors', tabindex: '-1', role: 'alert', hidden: true }, [
     el('h2', { text: 'Please check these details' }),
@@ -115,7 +116,7 @@ function stayForm(initial, { showDestination, targetPath, extra = {}, submitLabe
   ]);
   const destination = el('select', { id: 'stay-destination', name: 'destinationId' }, [
     el('option', { value: '', text: 'Choose a destination' }),
-    ...FIXTURE_DESTINATIONS.map((item) => el('option', { value: item.id, text: item.label, selected: item.id === initial.destinationId })),
+    ...destinations.map((item) => el('option', { value: item.id, text: item.label, selected: item.id === initial.destinationId })),
   ]);
   const checkIn = el('input', { id: 'stay-checkin', type: 'date', min: today, value: initial.checkIn, required: 'required', 'aria-required': 'true' });
   const checkOut = el('input', { id: 'stay-checkout', type: 'date', min: today, value: initial.checkOut, required: 'required', 'aria-required': 'true' });
@@ -217,7 +218,7 @@ function resultCard(property, searchParams) {
 }
 
 // Filters and sort are kept in the URL. Changing one changes the hash, and the page reads the answer it already has.
-function filterBar(params, filters, amenities, searchParams) {
+function filterBar(params, filters, amenities, searchParams, currency) {
   const change = (next) => {
     location.hash = hotelHash('hotels', { ...searchParams, ...paramsFromFilters(next) });
   };
@@ -228,15 +229,19 @@ function filterBar(params, filters, amenities, searchParams) {
         Object.entries(HOTEL_SORT_LABELS).map(([value, text]) => el('option', { value, text, selected: value === filters.sort }))),
     ]),
     el('div', { class: 'field' }, [
-      el('label', { for: 'filter-max', text: 'Highest total (major units)' }),
+      el('label', { for: 'filter-max', text: currency ? `Highest total in ${currency} (whole units)` : 'Highest total' }),
       el('input', {
         id: 'filter-max', type: 'number', min: '1', inputmode: 'numeric', placeholder: 'No limit',
         value: filters.maxMajor ?? '',
+        disabled: currency === null,
         onchange: (event) => {
           const value = Number(event.target.value);
           change({ ...filters, maxMajor: Number.isFinite(value) && value > 0 ? value : null });
         },
       }),
+      currency === null
+        ? el('p', { class: 'help', text: 'A price limit needs hotels priced in one currency. These hotels are priced in more than one.' })
+        : null,
     ]),
     el('fieldset', { class: 'amenity-filter' }, [
       el('legend', { text: 'Amenities (all must be offered)' }),
@@ -277,11 +282,12 @@ function searchErrorNode(error, retry) {
   return el('div', { class: 'card' }, nodes);
 }
 
-function resultsNode(outcome, params, searchParams) {
+function resultsNode(outcome, params, searchParams, destinations) {
   const filters = filtersFromParams(params);
   const amenities = amenitiesIn(outcome.results ?? []);
   const visible = applyFilters(outcome.results ?? [], filters);
-  const destination = FIXTURE_DESTINATIONS.find((item) => item.id === searchParams.destinationId)?.label ?? 'this destination';
+  const currency = priceLimitCurrency(outcome.results ?? []);
+  const destination = destinations.find((item) => item.id === searchParams.destinationId)?.label ?? 'this destination';
   const nodes = [fixtureNotice()];
   if (outcome.results.length === 0) {
     nodes.push(notice(outcome.notFitting > 0
@@ -289,38 +295,72 @@ function resultsNode(outcome, params, searchParams) {
       : `No hotels in ${destination} are listed for these dates. Try other dates.`, 'info'));
     return nodes;
   }
-  nodes.push(filterBar(params, filters, amenities, searchParams));
+  nodes.push(filterBar(params, filters, amenities, searchParams, currency));
+  if (filters.maxMajor !== null && currency === null) {
+    nodes.push(notice('The price limit is not applied: these hotels are priced in more than one currency, and GO does not convert between them.', 'info'));
+  }
   nodes.push(el('p', { class: 'help', role: 'status', text: `${visible.length} ${visible.length === 1 ? 'hotel' : 'hotels'} for ${nightsWord(nightsOf(searchParams.checkIn, searchParams.checkOut))}, ${destination}` }));
   if (visible.length === 0) nodes.push(notice('No hotels match these filters. Clear a filter to see more.', 'info'));
   nodes.push(el('ul', { class: 'hotel-list', 'aria-label': 'Hotels' }, visible.map((property) => resultCard(property, searchParams))));
   return nodes;
 }
 
+// The search page: the destinations come from the API. When hotel rooms are not connected, the page says so and offers no form.
 export function viewHotelSearch(params = {}) {
-  const page = el('section', { class: 'journey-page hotel-page' }, [el('h1', { text: 'Find a hotel' }), fixtureNotice()]);
-  const initial = stayFromParams(params);
-  page.append(stayForm(initial, { showDestination: true, targetPath: 'hotels', submitLabel: 'Search hotels' }));
-
-  if (params.destinationId === undefined) {
-    page.append(notice('Choose a destination and your dates to see rooms.', 'info'));
-    return page;
-  }
-  const checked = checkSearch(initial);
-  if (!checked.ok) {
-    page.append(notice('Check the search details above.', 'error'));
-    return page;
-  }
+  const page = el('section', { class: 'journey-page hotel-page' }, [el('h1', { text: 'Find a hotel' })]);
   if (!config.API_BASE_URL) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
+  const slot = el('div', { class: 'hotel-search-body', 'aria-live': 'polite' }, [notice('Loading hotel destinations…', 'info')]);
+  page.append(slot);
+  if (destinationsCache) {
+    slot.replaceChildren(...searchBody(params, destinationsCache));
+    return page;
+  }
+  const load = () => {
+    slot.replaceChildren(notice('Loading hotel destinations…', 'info'));
+    api.hotelDestinations()
+      .then((data) => {
+        if (!slot.isConnected) return;
+        destinationsCache = data.destinations ?? [];
+        slot.replaceChildren(...searchBody(params, destinationsCache));
+      })
+      .catch((error) => {
+        if (!slot.isConnected) return;
+        if (error instanceof ApiError && error.status === 503) {
+          slot.replaceChildren(notice(NOT_CONNECTED, 'warning'));
+          return;
+        }
+        slot.replaceChildren(searchErrorNode(error, load));
+      });
+  };
+  load();
+  return page;
+}
+
+// The form, and the results for the search in the URL, once the destinations are known.
+function searchBody(params, destinations) {
+  const nodes = [fixtureNotice()];
+  const initial = stayFromParams(params);
+  nodes.push(stayForm(initial, { showDestination: true, targetPath: 'hotels', submitLabel: 'Search hotels', destinations }));
+
+  if (params.destinationId === undefined) {
+    nodes.push(notice('Choose a destination and your dates to see rooms.', 'info'));
+    return nodes;
+  }
+  const checked = checkSearch(initial);
+  if (!checked.ok) {
+    nodes.push(notice('Check the search details above.', 'error'));
+    return nodes;
+  }
 
   const searchParams = paramsFromStay(checked.input);
   const body = el('div', { class: 'results-body', 'aria-live': 'polite' }, [notice('Searching rooms…', 'info')]);
-  page.append(body);
+  nodes.push(body);
   const key = cacheKey(searchParams);
 
-  const show = (outcome) => body.replaceChildren(...resultsNode(outcome, params, searchParams));
+  const show = (outcome) => body.replaceChildren(...resultsNode(outcome, params, searchParams, destinations));
   const load = () => {
     body.replaceChildren(notice('Searching rooms…', 'info'));
     api.searchHotels(searchParams)
@@ -338,7 +378,7 @@ export function viewHotelSearch(params = {}) {
 
   if (cache.has(key)) show(cache.get(key));
   else load();
-  return page;
+  return nodes;
 }
 
 // ---- Property and room selection -----------------------------------------------------------------------------------

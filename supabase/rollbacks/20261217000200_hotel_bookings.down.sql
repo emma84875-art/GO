@@ -1,4 +1,4 @@
--- Rolls back 20261218000000_hotel_bookings.sql. Refuses to run while any hotel quote, reservation, guest, hotel booking or
+-- Rolls back 20261217000200_hotel_bookings.sql. Refuses to run while any hotel quote, reservation, guest, hotel booking or
 -- hotel idempotency record exists, so no customer booking or room hold is lost silently.
 
 do $$
@@ -10,7 +10,7 @@ begin
   if exists (select 1 from public.bookings where product_type = 'hotel') then
     raise exception 'Rollback refused: hotel bookings exist';
   end if;
-  if exists (select 1 from public.flight_idempotency where scope like 'hotel.%') then
+  if exists (select 1 from public.idempotency_records where scope like 'hotel.%') then
     raise exception 'Rollback refused: hotel idempotency records exist';
   end if;
 end;
@@ -33,6 +33,4 @@ drop table if exists public.hotel_room_inventory;
 drop function if exists public.hotel_quotes_guard_update();
 drop function if exists public.hotel_records_refuse_change();
 
-alter table public.flight_idempotency drop constraint flight_idempotency_scope_check;
-alter table public.flight_idempotency add constraint flight_idempotency_scope_check
-  check (scope in ('quote.create', 'booking.create'));
+

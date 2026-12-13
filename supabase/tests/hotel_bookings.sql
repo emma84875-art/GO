@@ -1,5 +1,5 @@
 -- Hotel quotes, reservations, bookings, cancellation and expiry. Runs in one transaction and rolls back. Expects every
--- migration applied, including 20261218000000_hotel_bookings.sql. Each failed check raises an exception. Times are moved
+-- migration applied, including 20261217000200_hotel_bookings.sql. Each failed check raises an exception. Times are moved
 -- with triggers off (replica role), as in application_holds.sql and flight_booking_cancel.sql.
 begin;
 

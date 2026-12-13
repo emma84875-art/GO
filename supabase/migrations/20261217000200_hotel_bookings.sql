@@ -1,4 +1,5 @@
 -- Milestone 3 (GO multi-product backend rebuild): hotel quotes, hotel bookings and room inventory.
+-- Migration order: after 20261217000100_idempotency_records.sql (the product-neutral idempotency records it uses).
 --
 -- A hotel quote is an application hold (20261215000000_application_holds.sql) plus the server-priced stay. Creating a quote
 -- reserves one room per night for the hold's lifetime: a row per night in hotel_reservations. A reservation is live while
@@ -13,7 +14,7 @@
 -- property, nothing is paid and nothing is confirmed by a hotel. Those states stay unreachable until their prerequisites
 -- exist.
 --
--- Idempotency records are shared with flights (flight_idempotency), with two new scopes, so one replay rule covers both.
+-- Idempotency uses the product-neutral records table (idempotency_records), not the flight table. Scopes are hotel.* only.
 
 -- 1. Room inventory. Development fixtures only. The room counts match packages/hotels/src/catalogue.ts.
 create table public.hotel_room_inventory (
@@ -71,11 +72,6 @@ create table public.hotel_booking_guests (
   last_name_sealed     text not null check (length(last_name_sealed) between 1 and 2000),
   created_at           timestamptz not null default now()
 );
-
--- 5. Scopes for the shared idempotency table.
-alter table public.flight_idempotency drop constraint flight_idempotency_scope_check;
-alter table public.flight_idempotency add constraint flight_idempotency_scope_check
-  check (scope in ('quote.create', 'booking.create', 'hotel.quote.create', 'hotel.booking.create'));
 
 -- 6. Triggers: inventory is fixed, quotes change once, reservations and guests are append-only.
 create function public.hotel_quotes_guard_update()
@@ -222,7 +218,7 @@ begin
     raise exception 'not found' using errcode = 'P0002';
   end if;
 
-  v_replay := public.flight_idempotent_replay(p_user, 'hotel.quote.create', p_key, p_hash);
+  v_replay := public.idempotent_replay(p_user, 'hotel.quote.create', p_key, p_hash);
   if v_replay is not null then
     return jsonb_build_object('quoteId', v_replay, 'replayed', true);
   end if;
@@ -255,7 +251,7 @@ begin
     select v_hold.id, p_property, p_room, n::date, p_rooms
       from generate_series(p_check_in, p_check_out - 1, interval '1 day') as n;
 
-  insert into public.flight_idempotency (user_id, scope, idempotency_key, request_hash, result_id)
+  insert into public.idempotency_records (user_id, scope, idempotency_key, request_hash, result_id)
     values (p_user, 'hotel.quote.create', p_key, p_hash, v_hold.id);
 
   return jsonb_build_object('quoteId', v_hold.id, 'expiresAtUtc', v_hold.expires_at, 'replayed', false);
@@ -310,7 +306,7 @@ declare
   v_quote public.hotel_quotes;
   v_hold public.application_holds;
 begin
-  v_replay := public.flight_idempotent_replay(p_user, 'hotel.booking.create', p_key, p_hash);
+  v_replay := public.idempotent_replay(p_user, 'hotel.booking.create', p_key, p_hash);
   if v_replay is not null then
     return jsonb_build_object('bookingId', v_replay, 'replayed', true);
   end if;
@@ -347,7 +343,7 @@ begin
 
   update public.hotel_quotes set booking_id = p_booking_id where hold_id = p_quote;
 
-  insert into public.flight_idempotency (user_id, scope, idempotency_key, request_hash, result_id)
+  insert into public.idempotency_records (user_id, scope, idempotency_key, request_hash, result_id)
     values (p_user, 'hotel.booking.create', p_key, p_hash, p_booking_id);
 
   return jsonb_build_object('bookingId', p_booking_id, 'holdExpiresAtUtc', v_hold.expires_at, 'replayed', false);

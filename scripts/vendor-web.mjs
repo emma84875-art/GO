@@ -25,9 +25,8 @@ const ENTRIES = [
   'packages/flights/src/airports.ts',
   'packages/flights/src/offer-filters.ts',
   'packages/flights/src/search.ts',
-  'packages/hotels/src/search.ts',
+  'packages/hotels/src/input.ts',
   'packages/hotels/src/results.ts',
-  'packages/hotels/src/catalogue.ts',
   'packages/hotels/src/nights.ts',
 ];
 

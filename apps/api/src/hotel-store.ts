@@ -1,4 +1,4 @@
-// The hotel persistence boundary. Each method calls one database function (supabase/migrations/20261218000000_hotel_bookings.sql).
+// The hotel persistence boundary. Each method calls one database function (supabase/migrations/20261217000200_hotel_bookings.sql).
 // Availability, ownership, idempotency, holds and the sold-out decision are enforced in the database; this module builds the
 // statements, parses the answers and maps refusals (json-store.ts). Nothing here calls a hotel or a supplier.
 

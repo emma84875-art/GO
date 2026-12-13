@@ -23,8 +23,10 @@ FLIGHT_MIGRATION="20261216000000_flight_bookings.sql"
 FLIGHT_ROLLBACK="${ROOT}/supabase/rollbacks/20261216000000_flight_bookings.down.sql"
 CANCEL_MIGRATION="20261217000000_flight_booking_cancel.sql"
 CANCEL_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000000_flight_booking_cancel.down.sql"
-HOTEL_MIGRATION="20261218000000_hotel_bookings.sql"
-HOTEL_ROLLBACK="${ROOT}/supabase/rollbacks/20261218000000_hotel_bookings.down.sql"
+IDEMPOTENCY_MIGRATION="20261217000100_idempotency_records.sql"
+IDEMPOTENCY_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000100_idempotency_records.down.sql"
+HOTEL_MIGRATION="20261217000200_hotel_bookings.sql"
+HOTEL_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000200_hotel_bookings.down.sql"
 
 for name in "${TEST_DB}" "${ROUNDTRIP_DB}"; do
   if [[ "${name}" != *test* ]]; then
@@ -68,9 +70,10 @@ build_database "${TEST_DB}"
 #    their checks. Then roll back 19.1 lifecycle, check the legacy model is back, re-apply everything in order and re-run
 #    the checks. 19.3 is re-applied last, after the 19.2 and 19.1 objects it depends on.
 build_database "${ROUNDTRIP_DB}"
-# Milestone 3 hotel bookings depend on holds, flight bookings and the shared idempotency table, so they roll back first.
-# Rolled back, re-applied with their checks, then rolled back again so the older rollbacks can run. The hotel objects are
-# re-applied at the end of this section.
+# Milestone 3 hotel bookings depend on holds and on the product-neutral idempotency records, so they roll back first.
+# Rolled back, re-applied with their checks, then rolled back again so the older rollbacks can run. The idempotency records
+# roll back once the hotel rollback has run, and are re-applied before the hotel migration is re-applied. The hotel objects
+# are re-applied at the end of this section.
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${HOTEL_ROLLBACK}"
 hotel_objects="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('hotel_quotes', 'hotel_reservations', 'hotel_booking_guests', 'hotel_room_inventory');")"
 if [[ "${hotel_objects}" != "0" ]]; then
@@ -80,6 +83,13 @@ fi
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/hotel_bookings.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${HOTEL_ROLLBACK}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${IDEMPOTENCY_ROLLBACK}"
+idempotency_objects="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'idempotency_records';")"
+if [[ "${idempotency_objects}" != "0" ]]; then
+  echo "Rollback check failed: expected the idempotency records table to be gone, found ${idempotency_objects}." >&2
+  exit 1
+fi
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${IDEMPOTENCY_MIGRATION}"
 
 # Milestone 2 flight cancellation is the newest migration, then flight bookings, then Milestone 1 holds. Each rollback must
 # refuse when it holds data.

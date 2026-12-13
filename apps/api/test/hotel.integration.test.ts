@@ -280,6 +280,23 @@ describe('GO hotel API against the database', { skip: !enabled && 'set API_INTEG
     assert.equal(cancel.body.status, 'not_cancellable');
   });
 
+  test('destinations come from the catalogue, and a price limit is refused unless it names its currency', async () => {
+    const destinations = await call('GET', '/api/hotels/destinations', { origin: ORIGIN });
+    assert.equal(destinations.status, 200);
+    assert.deepEqual(destinations.body.destinations.map((item: { id: string }) => item.id).sort(), ['lagos', 'london']);
+    const noCurrency = await call('GET', `/api/hotels/search?${stayQuery({ maxTotal: '200000' })}`);
+    assert.equal(noCurrency.status, 422);
+    assert.ok(noCurrency.body.errors.currency);
+    const lowerCase = await call('GET', `/api/hotels/search?${stayQuery({ maxTotal: '200000', currency: 'ngn' })}`);
+    assert.equal(lowerCase.status, 422);
+    const unknownDestination = await call('GET', `/api/hotels/search?${stayQuery({ destinationId: 'atlantis' })}`);
+    assert.ok(unknownDestination.body.errors.destinationId);
+    const ngn = await call('GET', `/api/hotels/search?${stayQuery({ maxTotal: '200000', currency: 'NGN' })}`);
+    assert.equal(ngn.status, 200);
+    assert.ok(ngn.body.results.length >= 1);
+    assert.ok(ngn.body.results.every((item: { currency: string }) => item.currency === 'NGN'));
+  });
+
   test('with the catalogue switched off, every hotel route says it is not connected', async () => {
     const offConfig = loadApiConfig({
       GO_ENVIRONMENT: 'development',
@@ -297,6 +314,8 @@ describe('GO hotel API against the database', { skip: !enabled && 'set API_INTEG
     const response = await fetch(`${offBase}/api/hotels/search?${stayQuery()}`, { headers: { origin: ORIGIN } });
     assert.equal(response.status, 503);
     assert.equal((await response.json()).reason, 'not_configured');
+    const destinations = await fetch(`${offBase}/api/hotels/destinations`, { headers: { origin: ORIGIN } });
+    assert.equal(destinations.status, 503);
   });
 
   test('production refuses the hotel fixture catalogue', () => {

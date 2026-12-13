@@ -4,8 +4,10 @@
 // development fixture.
 //
 // Routes (all bodies JSON):
-//   GET  /api/hotels/search?destinationId&checkIn&checkOut&rooms&adults&childAges&sort&amenity&maxTotal&availableOnly
-//        public. 200 { results }, 422 invalid, 503 when hotel rooms are not connected in this environment.
+//   GET  /api/hotels/destinations    public. 200 { destinations }, 503 when hotel rooms are not connected in this environment.
+//   GET  /api/hotels/search?destinationId&checkIn&checkOut&rooms&adults&childAges&sort&amenity&currency&maxTotal&availableOnly
+//        public. 200 { results }, 422 invalid, 503 when hotel rooms are not connected in this environment. A price limit
+//        (maxTotal, whole major units) needs the currency it is in; only results in that currency are compared.
 //   GET  /api/hotels/property?id&checkIn&checkOut&rooms&adults&childAges
 //        public. 200 { property }, 404 unknown property, 422 when no room fits the group.
 //   POST /api/hotels/quotes          bearer + Idempotency-Key. Body { propertyId, roomTypeId, checkIn, checkOut, rooms, adults, childAges }.
@@ -19,6 +21,8 @@ import type { Route, RouteContext, RouteResult } from '../../../packages/http/sr
 import {
   FIXTURE_DESTINATIONS,
   amenitiesIn,
+  isKnownDestination,
+  minorPerMajor,
   buildPropertyResult,
   buildSearchResults,
   childAgesFromQuery,
@@ -41,6 +45,7 @@ import { refusalResponse } from './http-refusals.ts';
 import { todayInLagos } from './business-date.ts';
 
 export const HOTEL_SEARCH_PATH = '/api/hotels/search';
+export const HOTEL_DESTINATIONS_PATH = '/api/hotels/destinations';
 export const HOTEL_PROPERTY_PATH = '/api/hotels/property';
 export const HOTEL_QUOTES_PATH = '/api/hotels/quotes';
 export const HOTEL_QUOTE_PATH = '/api/hotels/quote';
@@ -170,17 +175,29 @@ export function hotelRoutes(deps: HotelDeps): Route[] {
     const sortRaw = query.get('sort') ?? 'price';
     if (!(HOTEL_SORTS as readonly string[]).includes(sortRaw)) return json(422, { status: 'invalid', errors: { sort: 'Choose a sort order.' } });
     const amenities = (query.get('amenity') ?? '').split(',').map((item) => item.trim()).filter(Boolean);
-    const maxTotal = intParam(query.get('maxTotal'));
+    // A price limit is a whole amount in major units, up to 9 digits (a 1,000,000,000 limit is far above any fixture).
+    const rawMaxTotal = query.get('maxTotal');
+    const maxTotal = rawMaxTotal === null || rawMaxTotal === ''
+      ? undefined
+      : /^\d{1,9}$/.test(rawMaxTotal) ? Number(rawMaxTotal) : Number.NaN;
     if (maxTotal !== undefined && Number.isNaN(maxTotal)) return json(422, { status: 'invalid', errors: { maxTotal: 'Enter a whole amount.' } });
+    // A price limit is compared only in the currency it is given in, using that currency's minor units.
+    const currency = query.get('currency') ?? '';
+    const scale = /^[A-Z]{3}$/.test(currency) ? minorPerMajor(currency) : null;
+    if (maxTotal !== undefined && scale === null) {
+      return json(422, { status: 'invalid', errors: { currency: 'Choose the currency the price limit is in.' } });
+    }
 
     const input = parsed.input;
+    if (!isKnownDestination(input.destinationId)) return json(422, { status: 'invalid', errors: { destinationId: 'Choose a destination.' } });
     const properties = propertiesIn(input.destinationId);
     const availability = await availabilityFor(properties, input.checkIn, input.checkOut);
     const all = buildSearchResults(input, availability);
     const results = sortHotelResults(
       filterHotelResults(all, {
         amenities,
-        maxTotalMinor: maxTotal === undefined ? null : maxTotal * 100,
+        currency: maxTotal === undefined ? null : currency,
+        maxTotalMinor: maxTotal === undefined || scale === null ? null : maxTotal * scale,
         availableOnly: query.get('availableOnly') === '1',
       }),
       sortRaw as HotelSort,
@@ -194,6 +211,11 @@ export function hotelRoutes(deps: HotelDeps): Route[] {
       amenities: amenitiesIn(all),
       destinations: FIXTURE_DESTINATIONS,
     });
+  };
+
+  const destinations = async (): Promise<RouteResult> => {
+    if (!deps.catalogueOn) return json(503, NOT_CONNECTED);
+    return json(200, { status: 'ok', source: FIXTURE_SOURCE, destinations: FIXTURE_DESTINATIONS });
   };
 
   const property = async (ctx: RouteContext): Promise<RouteResult> => {
@@ -354,6 +376,7 @@ export function hotelRoutes(deps: HotelDeps): Route[] {
   };
 
   return [
+    { method: 'GET', path: HOTEL_DESTINATIONS_PATH, auth: 'public', crossSite: true, credentials: false, handler: destinations },
     { method: 'GET', path: HOTEL_SEARCH_PATH, auth: 'public', crossSite: true, credentials: false, handler: search },
     { method: 'GET', path: HOTEL_PROPERTY_PATH, auth: 'public', crossSite: true, credentials: false, handler: property },
     { method: 'POST', path: HOTEL_QUOTES_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: createQuote },

@@ -87,6 +87,7 @@ export function createApiClient({ baseUrl, getToken, fetchImpl = globalThis.fetc
     listTrips: () => call('GET', '/api/trips'),
     getTrip: (id) => call('GET', '/api/trip', { query: { id } }),
     cancelBooking: ({ bookingId }) => call('POST', '/api/flights/bookings/cancel', { body: { bookingId } }),
+    hotelDestinations: () => call('GET', '/api/hotels/destinations', { auth: false }),
     searchHotels: (query) => call('GET', '/api/hotels/search', { query, auth: false }),
     getHotelProperty: (query) => call('GET', '/api/hotels/property', { query, auth: false }),
     createHotelQuote: ({ stay, idempotencyKey }) => call('POST', '/api/hotels/quotes', { body: stay, idempotencyKey }),

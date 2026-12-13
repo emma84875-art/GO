@@ -2,13 +2,19 @@
 // results the API returned. Pure functions. The rules come from packages/hotels, vendored into the build, so the form and the
 // server agree on what is valid.
 
-import { parseStay, parseHotelSearch, childAgesFromQuery } from '../vendor/packages/hotels/src/search.js';
+import { parseStay, parseHotelSearch, childAgesFromQuery } from '../vendor/packages/hotels/src/input.js';
 import { MAX_GUESTS, MAX_ROOMS } from '../vendor/packages/hotels/src/stay-rules.js';
-import { filterHotelResults, sortHotelResults, amenitiesIn } from '../vendor/packages/hotels/src/results.js';
-import { FIXTURE_DESTINATIONS } from '../vendor/packages/hotels/src/catalogue.js';
+import {
+  amenitiesIn,
+  currenciesIn,
+  filterHotelResults,
+  minorPerMajor,
+  sortHotelResults,
+} from '../vendor/packages/hotels/src/results.js';
 import { todayInLagos } from './flight-logic.js';
 
-export { MAX_GUESTS, MAX_ROOMS, FIXTURE_DESTINATIONS, todayInLagos, amenitiesIn };
+// The destinations come from the API (GET /api/hotels/destinations). The browser never loads the development catalogue.
+export { MAX_GUESTS, MAX_ROOMS, todayInLagos, amenitiesIn };
 
 export const HOTEL_SORT_LABELS = { price: 'Lowest price', stars: 'Star rating', name: 'Name (A to Z)' };
 export const MAX_CHILDREN_IN_FORM = 4;
@@ -83,11 +89,23 @@ export function paramsFromFilters(filters) {
   };
 }
 
-// Applies the filters and the sort to the results the server sent.
+// The currency a price limit can be set in: the one currency all the results share, or null when they mix currencies.
+// Amounts are never compared across currencies, and this code does no conversion.
+export function priceLimitCurrency(results) {
+  const currencies = currenciesIn(results);
+  return currencies.length === 1 ? currencies[0] : null;
+}
+
+// Applies the filters and the sort to the results the server sent. A price limit applies only when it has a currency to
+// compare in; otherwise it is not applied (the page says so).
 export function applyFilters(results, filters) {
+  const currency = priceLimitCurrency(results);
+  const scale = currency === null ? null : minorPerMajor(currency);
+  const limited = filters.maxMajor !== null && currency !== null && scale !== null;
   const filtered = filterHotelResults(results, {
     amenities: filters.amenities,
-    maxTotalMinor: filters.maxMajor === null ? null : Math.round(filters.maxMajor * 100),
+    currency: limited ? currency : null,
+    maxTotalMinor: limited ? Math.round(filters.maxMajor * scale) : null,
     availableOnly: filters.availableOnly,
   });
   return sortHotelResults(filtered, filters.sort);

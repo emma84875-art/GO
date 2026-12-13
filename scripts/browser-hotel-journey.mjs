@@ -102,6 +102,7 @@ async function journey(browser, label, viewport) {
   check(new URL(page.url().replace('#', 'http://x')).searchParams.get('sort') === 'stars', `${label}: sort by stars is kept in the URL`);
   await page.check('#filter-available');
   await page.waitForURL(/availableOnly=1/);
+  await page.locator('.hotel-card').first().waitFor({ timeout: 30000 });
   const afterFilter = await page.locator('.hotel-card').count();
   check(afterFilter >= 1, `${label}: the available-only filter leaves at least one hotel (${afterFilter})`);
   await page.uncheck('#filter-available');

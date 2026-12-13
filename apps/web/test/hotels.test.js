@@ -8,6 +8,7 @@ import { accessFor, parseRoute } from '../src/js/routes.js';
 import {
   applyFilters,
   checkSearch,
+  priceLimitCurrency,
   checkStay,
   filtersFromParams,
   hotelHash,
@@ -55,8 +56,8 @@ describe('hotel stay and URL', () => {
     assert.ok(Number.isNaN(stay.rooms));
   });
 
-  test('the search needs a known destination and dates in order', () => {
-    const bad = checkSearch({ ...SEARCH, destinationId: 'nowhere', checkOut: '2026-12-19' }, TODAY);
+  test('the search needs a destination in a valid shape and dates in order', () => {
+    const bad = checkSearch({ ...SEARCH, destinationId: 'Not A Place!', checkOut: '2026-12-19' }, TODAY);
     assert.equal(bad.ok, false);
     assert.ok(bad.errors.destinationId);
     assert.ok(bad.errors.checkOut);
@@ -111,9 +112,20 @@ describe('hotel filters and sorts', () => {
     assert.deepEqual(out.map((item) => item.propertyId), ['a', 'c']);
   });
 
-  test('a price cap in major units compares in minor units', () => {
+  test('a price cap in major units compares in minor units, within one currency', () => {
+    const ngn = results.filter((item) => item.currency === 'NGN');
+    const out = applyFilters(ngn, { sort: 'price', amenities: [], maxMajor: 200000, availableOnly: false });
+    assert.deepEqual(out.map((item) => item.propertyId), ['a']);
+  });
+
+  test('a price cap is not applied across mixed currencies', () => {
     const out = applyFilters(results, { sort: 'price', amenities: [], maxMajor: 200000, availableOnly: false });
-    assert.deepEqual(out.map((item) => item.propertyId), ['c', 'a']);
+    assert.deepEqual(out.map((item) => item.propertyId), ['c', 'a', 'b'], 'all results kept, grouped by currency code');
+  });
+
+  test('the price limit currency is the one shared currency, or none when currencies mix', () => {
+    assert.equal(priceLimitCurrency(results), null);
+    assert.equal(priceLimitCurrency(results.filter((item) => item.currency === 'NGN')), 'NGN');
   });
 
   test('the price sort puts hotels with no bookable room last', () => {

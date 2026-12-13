@@ -6,5 +6,6 @@ export * from './stay-rules.ts';
 export * from './inventory.ts';
 export * from './pricing.ts';
 export * from './catalogue.ts';
+export * from './input.ts';
 export * from './search.ts';
 export * from './results.ts';

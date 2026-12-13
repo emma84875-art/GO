@@ -1,7 +1,7 @@
 // Development catalogue of fixture hotels. Every property, room and rate here is FIXTURE data: the names are invented, the
 // rates are not from any supplier, the room counts are GO's own development inventory, and nothing can be booked with a
 // live supplier. Offers carry isFixture: true, and every result that reaches a customer says so.
-// The room counts must match supabase/migrations/20261218000000_hotel_bookings.sql (the integration test checks this).
+// The room counts must match supabase/migrations/20261217000200_hotel_bookings.sql (the integration test checks this).
 
 import type { CurrencyCode } from '../../core/src/money.ts';
 import { priceStay, type PriceLine, type RoomType } from './pricing.ts';
@@ -154,4 +154,9 @@ export function fixtureOffer(propertyId: string, roomTypeId: string, stay: StayI
     totalMinor: priced.totalMinor,
     lines: priced.lines,
   };
+}
+
+// Whether a destination id is one of the fixture destinations. The server uses this; the browser never loads the catalogue.
+export function isKnownDestination(destinationId: string): boolean {
+  return FIXTURE_DESTINATIONS.some((item) => item.id === destinationId);
 }

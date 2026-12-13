@@ -99,7 +99,7 @@ describe('search input', () => {
   });
 
   test('unknown destinations, past dates, bad stays and bad guests are each reported by field', () => {
-    const parsed = parseHotelSearch({ destinationId: 'atlantis', checkIn: '2027-01-01', checkOut: '2027-01-01', rooms: 9, adults: 0, childAges: [18] }, TODAY);
+    const parsed = parseHotelSearch({ destinationId: 'Atlantis Bay', checkIn: '2027-01-01', checkOut: '2027-01-01', rooms: 9, adults: 0, childAges: [18] }, TODAY);
     assert.equal(parsed.ok, false);
     if (parsed.ok) return;
     assert.deepEqual(Object.keys(parsed.errors).sort(), ['adults', 'checkIn', 'checkOut', 'childAges', 'destinationId', 'rooms']);
@@ -160,7 +160,7 @@ describe('results', () => {
     assert.equal(sortHotelResults(results, 'stars')[0].starRating, 4);
     assert.equal(sortHotelResults(results, 'name')[0].name, 'Fixture Lagos Marina Hotel');
     assert.deepEqual(filterHotelResults(results, { amenities: ['Pool'] }).map((r) => r.propertyId), ['fixture_lagos_marina']);
-    assert.equal(filterHotelResults(results, { maxTotalMinor: 1 }).length, 0);
+    assert.equal(filterHotelResults(results, { currency: 'NGN', maxTotalMinor: 1 }).length, 0);
     assert.ok(amenitiesIn(results).includes('Breakfast room'));
   });
 
