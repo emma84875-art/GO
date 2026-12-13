@@ -83,63 +83,121 @@ export function checkWebFiles(sourceDir) {
   return problems;
 }
 
-// The search service's origin is added to connect-src only in the built output, from FLIGHT_SEARCH_ENDPOINT.
-// The source file keeps the placeholder, so the source is never tied to a deployed address.
+// The search service's origin and the API's origin are added to connect-src only in the built output. The source
+// file keeps placeholders, so the source is never tied to a deployed address.
 export const SEARCH_PLACEHOLDER = '__FLIGHT_SEARCH_ORIGIN__';
+export const API_PLACEHOLDER = '__API_ORIGIN__';
 
-// Returns the origin to allow, or an error. A production build accepts https only and no credentials.
-export function searchOriginFor(endpoint) {
-  if (endpoint === null || endpoint === undefined) return { origin: '' };
+// Returns the origin to allow, or an error. A production build accepts https only and no credentials. A development
+// build also accepts http on localhost, so the API and search service can run on this machine.
+export function originFor(value, name, { development = false } = {}) {
+  if (value === null || value === undefined) return { origin: '' };
   let url;
   try {
-    url = new URL(endpoint);
+    url = new URL(value);
   } catch {
-    return { error: 'FLIGHT_SEARCH_ENDPOINT is not a valid URL' };
+    return { error: `${name} is not a valid URL` };
   }
-  if (url.protocol !== 'https:') return { error: 'FLIGHT_SEARCH_ENDPOINT must use https in a production build' };
-  if (url.username || url.password) return { error: 'FLIGHT_SEARCH_ENDPOINT must not contain credentials' };
+  const local = development && url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+  if (url.protocol !== 'https:' && !local) {
+    return { error: development ? `${name} must use https (http is allowed only on localhost in a development build)` : `${name} must use https in a production build` };
+  }
+  if (url.username || url.password) return { error: `${name} must not contain credentials` };
   return { origin: url.origin };
 }
 
-// connect-src may hold 'self', the Supabase wildcard, the placeholder, and one https origin with no path.
-// Anything else (a wildcard, http, a second host) is refused.
-export function connectSrcProblems(html) {
+export function searchOriginFor(endpoint, options = {}) {
+  return originFor(endpoint, 'FLIGHT_SEARCH_ENDPOINT', options);
+}
+
+// connect-src may hold 'self', the Supabase wildcard, the two placeholders, and one https origin with no path.
+// In a development build, one http origin on localhost is also allowed. Anything else (a wildcard, http, a second
+// host) is refused.
+export function connectSrcProblems(html, { development = false } = {}) {
   const match = html.match(/connect-src ([^;"]+);/);
   if (!match) return ['the Content-Security-Policy has no connect-src'];
   const problems = [];
   for (const source of match[1].trim().split(/\s+/)) {
-    if (source === "'self'" || source === 'https://*.supabase.co' || source === SEARCH_PLACEHOLDER) continue;
+    if (source === "'self'" || source === 'https://*.supabase.co' || source === SEARCH_PLACEHOLDER || source === API_PLACEHOLDER) continue;
     if (/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(source)) continue;
+    if (development && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(source)) continue;
     problems.push(`connect-src contains a source that is not allowed: ${source}`);
   }
   return problems;
 }
 
-async function loadEndpoint() {
-  const configUrl = pathToFileURL(join(SOURCE, 'config.js')).href;
-  const { default: config } = await import(configUrl);
-  return config.FLIGHT_SEARCH_ENDPOINT ?? null;
+// GO_WEB_BUILD: 'production' (default) or 'development'. A development build turns the development journey on and
+// reads its API and search addresses from GO_API_BASE_URL and GO_FLIGHT_SEARCH_ENDPOINT. It is never a deployable build.
+export function buildModeFrom(env) {
+  const value = env.GO_WEB_BUILD ?? 'production';
+  if (value === 'production' || value === 'development') return { mode: value };
+  return { error: 'GO_WEB_BUILD must be production or development' };
 }
 
-export async function build() {
+// Settings for the output. A production build refuses the development journey. A development build replaces the
+// journey flag and the addresses; the source config.js is not changed.
+export function settingsFor(source, mode, env) {
+  if (mode === 'production') {
+    if (source.DEVELOPMENT_JOURNEY !== false) return { error: 'DEVELOPMENT_JOURNEY must be false in a production build' };
+    return { settings: source };
+  }
+  return {
+    settings: {
+      ...source,
+      DEVELOPMENT_JOURNEY: true,
+      API_BASE_URL: env.GO_API_BASE_URL ?? null,
+      FLIGHT_SEARCH_ENDPOINT: env.GO_FLIGHT_SEARCH_ENDPOINT ?? source.FLIGHT_SEARCH_ENDPOINT ?? null,
+    },
+  };
+}
+
+async function loadSourceConfig() {
+  const configUrl = pathToFileURL(join(SOURCE, 'config.js')).href;
+  const { default: config } = await import(configUrl);
+  return config;
+}
+
+export async function build(env = process.env) {
   const problems = checkWebFiles(SOURCE);
   if (problems.length > 0) {
     for (const problem of problems) console.error(`build-web: ${problem}`);
     console.error(`build-web: ${problems.length} problem(s). Nothing written to dist.`);
     return 1;
   }
-  const { origin, error } = searchOriginFor(await loadEndpoint());
-  if (error) {
-    console.error(`build-web: ${error}. Nothing written to dist.`);
+  const modeResult = buildModeFrom(env);
+  if (modeResult.error) {
+    console.error(`build-web: ${modeResult.error}. Nothing written to dist.`);
+    return 1;
+  }
+  const mode = modeResult.mode;
+  const development = mode === 'development';
+  const { settings, error: settingsError } = settingsFor(await loadSourceConfig(), mode, env);
+  if (settingsError) {
+    console.error(`build-web: ${settingsError}. Nothing written to dist.`);
+    return 1;
+  }
+  const search = originFor(settings.FLIGHT_SEARCH_ENDPOINT, 'FLIGHT_SEARCH_ENDPOINT', { development });
+  const api = originFor(settings.API_BASE_URL, 'API_BASE_URL', { development });
+  const addressError = search.error ?? api.error;
+  if (addressError) {
+    console.error(`build-web: ${addressError}. Nothing written to dist.`);
     return 1;
   }
   rmSync(OUTPUT, { recursive: true, force: true });
   mkdirSync(OUTPUT, { recursive: true });
   cpSync(SOURCE, OUTPUT, { recursive: true });
+  if (development) {
+    writeFileSync(join(OUTPUT, 'config.js'), `// DEVELOPMENT BUILD generated by scripts/build-web.mjs. Not for production.\nexport default ${JSON.stringify(settings, null, 2)};\n`);
+  }
 
   const indexPath = join(OUTPUT, 'index.html');
-  const html = readFileSync(indexPath, 'utf8').replaceAll(SEARCH_PLACEHOLDER, origin);
-  const cspProblems = [...connectSrcProblems(html), ...(html.includes(SEARCH_PLACEHOLDER) ? ['placeholder left in the output'] : [])];
+  const html = readFileSync(indexPath, 'utf8')
+    .replaceAll(SEARCH_PLACEHOLDER, search.origin)
+    .replaceAll(API_PLACEHOLDER, api.origin);
+  const cspProblems = [
+    ...connectSrcProblems(html, { development }),
+    ...([SEARCH_PLACEHOLDER, API_PLACEHOLDER].some((p) => html.includes(p)) ? ['placeholder left in the output'] : []),
+  ];
   if (cspProblems.length > 0) {
     for (const problem of cspProblems) console.error(`build-web: ${problem}`);
     rmSync(OUTPUT, { recursive: true, force: true });
@@ -149,8 +207,10 @@ export async function build() {
   writeFileSync(indexPath, html);
 
   const copied = walk(OUTPUT).length;
-  const searchNote = origin ? `search service origin ${origin} allowed in connect-src` : 'no search service origin (flight search not connected)';
-  console.log(`build-web: ${copied} files written to ${relative(ROOT, OUTPUT)} with no problems; ${searchNote}.`);
+  const searchNote = search.origin ? `search service origin ${search.origin} allowed` : 'no search service origin (flight search not connected)';
+  const apiNote = api.origin ? `API origin ${api.origin} allowed` : 'no API origin (booking not connected)';
+  const label = development ? 'DEVELOPMENT build (development journey on, not for production)' : 'production build';
+  console.log(`build-web: ${label}: ${copied} files written to ${relative(ROOT, OUTPUT)} with no problems; ${searchNote}; ${apiNote}.`);
   return 0;
 }
 

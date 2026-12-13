@@ -141,7 +141,7 @@ describe('HTTP baseline', () => {
       assert.equal(res.status, 204);
       assert.equal(res.headers.get('access-control-allow-origin'), ORIGIN);
       assert.match(res.headers.get('access-control-allow-methods') ?? '', /POST/);
-      assert.equal(res.headers.get('access-control-allow-headers'), 'Authorization, Content-Type');
+      assert.equal(res.headers.get('access-control-allow-headers'), 'Authorization, Content-Type, Idempotency-Key');
     });
 
     test('a preflight from an unlisted origin gets no CORS grant', async () => {

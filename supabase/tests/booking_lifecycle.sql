@@ -339,7 +339,8 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- H. The database transition table has exactly the 55 pairs in the TypeScript table.
+-- H. The database transition table has exactly the 56 pairs in the TypeScript table. The 56th is quoted -> cancelled,
+--    added for customer cancellation of an unpaid held booking (see flight_booking_cancel.sql).
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -353,8 +354,8 @@ begin
     'tickets_issued','partially_fulfilled','verified','verification_failed','captured','confirmed','review_required',
     'failed','expired','cancellation_pending','cancelled','refund_pending','refunded']::text[]) b(s)
   where public.booking_transition_allowed(a.s, b.s);
-  if n <> 55 then raise exception 'FAIL H: transition table has % pairs, expected 55', n; end if;
-  raise notice 'PASS H: the database transition table has 55 pairs';
+  if n <> 56 then raise exception 'FAIL H: transition table has % pairs, expected 56', n; end if;
+  raise notice 'PASS H: the database transition table has 56 pairs';
 end $$;
 
 

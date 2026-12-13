@@ -17,6 +17,7 @@ import type { Server } from 'node:http';
 
 import { createServer, type Route, type RouteContext, type RouteResult } from '../../../packages/http/src/server.ts';
 import { DuffelFlightSupplier, type HttpTransport } from '../../../packages/flights/src/adapters/duffel.ts';
+import { MockFlightSupplier } from '../../../packages/flights/src/adapters/mock.ts';
 import { parseSearchInput } from '../../../packages/flights/src/search-input.ts';
 import { runFlightSearch, type SearchOutcome } from '../../../packages/flights/src/search-service.ts';
 import { SupplierUnavailableError, type FlightSupplier } from '../../../packages/flights/src/supplier.ts';
@@ -50,6 +51,8 @@ class NotConfiguredSupplier implements SearchSupplier {
 
 export function buildSupplier(config: SearchConfig, transport?: AppOptions['transport']): SearchSupplier {
   if (config.supplier.kind === 'none') return new NotConfiguredSupplier();
+  // Development fixture. Its offers are labelled as fixtures by the page, never as live fares.
+  if (config.supplier.kind === 'fixture') return new MockFlightSupplier();
   // Sandbox only. The service has no production option, so production cannot be enabled by config.
   return new DuffelFlightSupplier({
     mode: 'sandbox',

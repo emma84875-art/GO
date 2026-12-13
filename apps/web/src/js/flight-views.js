@@ -1,7 +1,7 @@
 // Flight discovery views: the homepage, the search form and the results. Plain DOM, text via textContent.
 //
-// Nothing here books, pays, issues tickets or collects passport details. The booking button is shown
-// disabled, so the customer can see what comes next without a path to pay.
+// Search results and the first step of booking. Choosing a fare starts the traveller and review steps (booking-views.js).
+// Nothing here takes payment, books with an airline, issues tickets or collects passport details.
 
 import config from '../config.js';
 import { el } from './dom.js';
@@ -21,6 +21,7 @@ import {
   validateInput,
 } from './flight-logic.js';
 import { airlinesIn, buildResultCards } from './flight-view.js';
+import { chooseFare } from './booking-views.js';
 import { searchAirports } from '../vendor/packages/flights/src/airports.js';
 import { CABIN_CLASSES, CABIN_LABELS, MAX_TRAVELLERS } from '../vendor/packages/flights/src/search.js';
 
@@ -463,7 +464,7 @@ function journeyNode(label, journey) {
   ]);
 }
 
-function cardNode(card) {
+function cardNode(card, onSelect) {
   return el('li', { class: 'card flight' }, [
     el('div', { class: 'flight-main' }, card.journeys.map((journey) => journeyNode(journey.label, journey.view))),
     el('div', { class: 'flight-side' }, [
@@ -481,14 +482,26 @@ function cardNode(card) {
         el('summary', { text: 'Refunds, changes and restrictions' }),
         el('ul', {}, card.conditions.map((line) => el('li', { text: line }))),
       ]),
-      el('button', { type: 'button', class: 'primary', disabled: true, text: 'Booking is not available yet' }),
-      el('p', { class: 'help', text: 'GO does not take payment or issue tickets in this build.' }),
+      el('button', {
+        type: 'button',
+        class: 'primary',
+        disabled: !config.API_BASE_URL,
+        text: config.API_BASE_URL ? 'Select this fare' : 'Booking is not connected in this build',
+        onclick: () => onSelect(card.id),
+      }),
+      el('p', {
+        class: 'help',
+        text: config.API_BASE_URL
+          ? 'Your price is held for 15 minutes. Nothing is paid and the airline has not confirmed a booking.'
+          : 'GO does not take payment or issue tickets in this build.',
+      }),
     ]),
   ]);
 }
 
 function resultsBlock(outcome, options, params) {
   const model = buildResultCards(outcome.offers, options, params.trip, DISPLAY_CURRENCY);
+  const search = inputFromParams(params);
   const nodes = [sourceNote(outcome.source), ...exclusionNotices(outcome.excluded), toolbar(outcome.offers, options, params)];
   nodes.splice(1, 0, notice('Each fare is shown in the currency the airline sells it in. GO does not convert prices, so no fare is converted to another currency.'));
   if (model.mixedCurrencies) {
@@ -506,7 +519,7 @@ function resultsBlock(outcome, options, params) {
       text: 'Clear the filters',
     })]));
   } else {
-    nodes.push(el('ol', { class: 'cards', 'aria-label': 'Flight results' }, model.cards.map(cardNode)));
+    nodes.push(el('ol', { class: 'cards', 'aria-label': 'Flight results' }, model.cards.map((card) => cardNode(card, (offerId) => chooseFare(search, offerId)))));
   }
   return nodes;
 }

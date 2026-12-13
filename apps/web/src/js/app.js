@@ -5,6 +5,8 @@ import config from '../config.js';
 import { createAuthClient, aalOf, AuthError, PUBLIC_MESSAGES } from './auth-client.js';
 import { el } from './dom.js';
 import { viewHome, viewSearch } from './flight-views.js';
+import { viewPassengers, viewReview, viewTrip, viewTrips } from './booking-views.js';
+import { hasDevSession, setDevSession, setRerender, setTokenSource } from './journey-state.js';
 import { accessFor, parseRoute } from './routes.js';
 import { ISSUE_TEXT, passwordIssues, validEmail } from './validation.js';
 
@@ -66,6 +68,9 @@ function renderNav() {
     el('img', { src: 'img/go-wordmark-white.svg', alt: '', class: 'logo logo-dark', width: '96', height: '48' }),
   ]);
   const links = [brand, el('a', { href: '#/search', text: 'Search flights' })];
+  if (profile || hasDevSession()) {
+    links.push(el('a', { href: '#/trips', text: 'Trips' }));
+  }
   if (profile) {
     links.push(el('a', { href: '#/account', text: 'Account' }));
     links.push(el('a', { href: '#/account/security', text: 'Security' }));
@@ -283,6 +288,7 @@ async function onSignOut() {
     await client?.signOut();
   } finally {
     profile = null;
+    setDevSession(null);
     location.hash = '#/';
   }
 }
@@ -290,6 +296,10 @@ async function onSignOut() {
 const VIEWS = {
   home: () => viewHome(),
   search: (params) => viewSearch(params),
+  'flights/passengers': () => viewPassengers(),
+  'flights/review': () => viewReview(),
+  trips: () => viewTrips(),
+  trip: (params) => viewTrip(params),
   'sign-in': viewSignIn,
   'sign-up': viewSignUp,
   recover: viewRecover,
@@ -302,7 +312,8 @@ const VIEWS = {
 
 function render() {
   const route = parseRoute(location.hash);
-  const session = client?.session ? { aal: profile?.aal ?? null, role: profile?.role ?? null, hasFactor: Boolean(profile?.hasFactor) } : null;
+  const signedIn = Boolean(client?.session) || hasDevSession();
+  const session = signedIn ? { aal: profile?.aal ?? null, role: profile?.role ?? null, hasFactor: Boolean(profile?.hasFactor) } : null;
   const decision = accessFor(route, session);
   if (decision.action === 'redirect') {
     location.hash = decision.to;
@@ -318,6 +329,9 @@ function render() {
 }
 
 async function start() {
+  // The API accepts the same signed-in session the account pages use. Nothing is persisted.
+  setTokenSource(() => client?.session?.accessToken ?? null);
+  setRerender(() => render());
   if (client && location.hash.includes('access_token=')) {
     const adopted = client.adoptFromFragment(location.hash);
     if (adopted?.type === 'recovery') recoveryMode = true;

@@ -5,7 +5,8 @@
 // anyone else.
 
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
-const ALLOWED_REQUEST_HEADERS = 'Authorization, Content-Type';
+// Idempotency-Key is needed for the API's create calls (quotes and bookings). Nothing else is added.
+const ALLOWED_REQUEST_HEADERS = 'Authorization, Content-Type, Idempotency-Key';
 
 export type CorsDecision = {
   readonly headers: Record<string, string>;

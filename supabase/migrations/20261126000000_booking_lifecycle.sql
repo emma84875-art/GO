@@ -947,6 +947,7 @@ as $$
     ('quoted', 'authorised'),
     ('quoted', 'expired'),
     ('quoted', 'failed'),
+    ('quoted', 'cancelled'),
     ('authorised', 'partner_ordered'),
     ('authorised', 'order_unknown'),
     ('authorised', 'expired'),

@@ -5,6 +5,7 @@
 // wherever they appear, at any depth, because GO has no supplier or payment capability yet.
 
 import { isProductType, type ProductType } from './product-types.ts';
+import { flightProductIssues } from './flight-rules.ts';
 
 export interface OfferSnapshotEnvelope {
   productType: ProductType;
@@ -24,7 +25,9 @@ export type SnapshotIssueCode =
   | 'invalid_expiry'
   | 'fixture_flag_required'
   | 'forbidden_field'
-  | 'product_rules_not_implemented';
+  | 'product_rules_not_implemented'
+  | 'invalid_product_body'
+  | 'live_inventory_not_enabled';
 
 export interface SnapshotIssue {
   code: SnapshotIssueCode;
@@ -50,7 +53,9 @@ export const FORBIDDEN_SNAPSHOT_FIELDS: readonly string[] = [
 type ProductRules = (product: Record<string, unknown>) => SnapshotIssue[];
 
 // Product-specific rule sets. Empty until each product's milestone adds its own rules.
-const PRODUCT_RULES: Partial<Record<ProductType, ProductRules>> = {};
+const PRODUCT_RULES: Partial<Record<ProductType, ProductRules>> = {
+  flight: flightProductIssues,
+};
 
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 
@@ -96,6 +101,11 @@ export function validateOfferSnapshot(input: unknown): SnapshotIssue[] {
   }
   if (!isPlainObject(input.product)) {
     issues.push({ code: 'invalid_shape', path: 'product' });
+  }
+
+  // No product has live supplier inventory enabled in this build. A non-fixture offer is refused for every product.
+  if (input.isFixture === false) {
+    issues.push({ code: 'live_inventory_not_enabled', path: 'isFixture' });
   }
 
   findForbiddenFields(input, '', issues);

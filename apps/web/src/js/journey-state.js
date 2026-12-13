@@ -1,0 +1,63 @@
+// In-memory state for the flight journey: the fare the person chose, their passenger details, the held quote and
+// the development sign-in. Nothing is written to browser storage. A reload starts the journey again, which is
+// deliberate: a held price must not be restored from storage that this page does not control.
+
+let selection = null;
+let devSession = null; // { accessToken, expiresAtUtc } from the API, only in a development build
+let flash = null;
+let tokenSource = () => null;
+let rerender = () => {};
+
+export function setTokenSource(fn) {
+  tokenSource = fn;
+}
+
+export function setRerender(fn) {
+  rerender = fn;
+}
+
+export function requestRender() {
+  rerender();
+}
+
+export function setDevSession(session) {
+  devSession = session;
+}
+
+export function hasDevSession() {
+  return accessToken() !== null && devSession !== null;
+}
+
+// The bearer token for the API. The development session is used only while it has not expired.
+export function accessToken() {
+  if (devSession && Date.parse(devSession.expiresAtUtc) > Date.now()) return devSession.accessToken;
+  return tokenSource() ?? null;
+}
+
+export function getSelection() {
+  return selection;
+}
+
+export function startSelection(search, offerId) {
+  selection = { search, offerId, passengers: null, quote: null, quoteKey: null, bookingKey: null };
+}
+
+export function updateSelection(changes) {
+  if (selection) selection = { ...selection, ...changes };
+  return selection;
+}
+
+export function clearSelection() {
+  selection = null;
+}
+
+// A one-line message carried to the next page (for example, after a booking is created).
+export function setFlash(text) {
+  flash = text;
+}
+
+export function takeFlash() {
+  const text = flash;
+  flash = null;
+  return text;
+}

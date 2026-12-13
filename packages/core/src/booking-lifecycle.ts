@@ -90,7 +90,8 @@ export const STAGE_MILESTONE: Readonly<Record<number, Milestone>> = {
 
 export const BOOKING_TRANSITIONS: Readonly<Record<BookingState, readonly BookingState[]>> = {
   draft: ['quoted'],
-  quoted: ['authorised', 'expired', 'failed'],
+  // quoted -> cancelled: a customer cancels an unpaid, held booking before any payment or airline booking.
+  quoted: ['authorised', 'expired', 'failed', 'cancelled'],
   authorised: ['partner_ordered', 'order_unknown', 'expired', 'failed'],
   order_unknown: ['partner_ordered', 'failed'],
   partner_ordered: ['ticketing_pending', 'tickets_issued', 'partially_fulfilled', 'ticketing_unknown', 'failed', 'cancellation_pending'],

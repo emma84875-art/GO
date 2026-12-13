@@ -6,9 +6,12 @@
 
 export const STAFF_ROLES = ['support', 'operations', 'admin'];
 
-const KNOWN = ['', 'search', 'sign-in', 'sign-up', 'recover', 'reset', 'account', 'account/security', 'staff'];
+const KNOWN = [
+  '', 'search', 'sign-in', 'sign-up', 'recover', 'reset', 'account', 'account/security', 'staff',
+  'flights/passengers', 'flights/review', 'trips', 'trip',
+];
 
-// Parses the URL hash into a route. Query parameters after '?' are returned as params (search only).
+// Parses the URL hash into a route. Query parameters after '?' are returned as params (search and trip ids).
 // Fragments that carry sign-in tokens are handled separately.
 export function parseRoute(hash) {
   const raw = (hash || '').replace(/^#/, '');
@@ -19,7 +22,8 @@ export function parseRoute(hash) {
     return { name: 'search', params: Object.fromEntries(new URLSearchParams(query)) };
   }
   if (!KNOWN.includes(clean)) return { name: 'not-found', params: {} };
-  return { name: clean === '' ? 'home' : clean, params: {} };
+  const params = clean === 'trip' ? Object.fromEntries(new URLSearchParams(query)) : {};
+  return { name: clean === '' ? 'home' : clean, params };
 }
 
 // session: null, or { aal: 'aal1' | 'aal2' | null, role: string | null, hasFactor: boolean }
@@ -37,7 +41,13 @@ export function accessFor(route, session) {
       return { action: 'show' };
     case 'account':
     case 'account/security':
+    case 'trips':
+    case 'trip':
       return session ? { action: 'show' } : { action: 'redirect', to: '#/sign-in' };
+    // The traveller and review steps show a sign-in prompt in place, so the selection is not lost on redirect.
+    case 'flights/passengers':
+    case 'flights/review':
+      return { action: 'show' };
     case 'staff': {
       if (!session) return { action: 'redirect', to: '#/sign-in' };
       if (!STAFF_ROLES.includes(session.role)) return { action: 'redirect', to: '#/account' };

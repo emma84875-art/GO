@@ -68,10 +68,10 @@ describe('one state vocabulary', () => {
     }
   });
 
-  test('the booking has 20 states and the transition table has 55 permitted pairs', () => {
+  test('the booking has 20 states and the transition table has 56 permitted pairs (quoted to cancelled added for customer cancellation)', () => {
     assert.equal(BOOKING_STATES.length, 20);
     const pairs = Object.values(BOOKING_TRANSITIONS).reduce((n, targets) => n + targets.length, 0);
-    assert.equal(pairs, 55);
+    assert.equal(pairs, 56);
   });
 
   test('terminal states have no exits', () => {
@@ -111,6 +111,8 @@ describe('approved sequence', () => {
     assert.equal(canTransition('tickets_issued', 'captured'), false);
     assert.equal(canTransition('partner_ordered', 'captured'), false);
     assert.equal(canTransition('quoted', 'captured'), false);
+    assert.equal(canTransition('quoted', 'cancelled'), true, 'a customer may cancel an unpaid held booking');
+    assert.equal(canTransition('authorised', 'cancelled'), false, 'once authorised, cancellation goes through the cancellation states');
   });
 
   test('confirmation follows capture and verification only', () => {

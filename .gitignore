@@ -11,3 +11,6 @@ coverage/
 .DS_Store
 .vercel/
 .supabase/
+
+# Local logs from scripts/run-flight-journey.sh
+.journey-logs/

@@ -366,3 +366,28 @@ fieldset.travellers legend { padding: 0; margin: 0 0 6px; float: left; width: 10
   .legs { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
   .time { font-size: 1.2rem; }
 }
+
+/* Flight journey: traveller details, quote review, booking and trips. Uses the same tokens as the search pages. */
+.journey-page { display: grid; gap: 16px; max-width: 760px; }
+.journey-page > .help { margin: 0; }
+.passengers { display: grid; gap: 16px; }
+.traveller { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; margin: 0; min-width: 0; }
+.traveller .field, .traveller > div { min-width: 0; }
+.traveller input { width: 100%; box-sizing: border-box; }
+.quote, .trip, .trips-body, .trip-body, .review-body { display: grid; gap: 12px; min-width: 0; }
+.quote h2, .trip h2, .journey-page h2 { font-size: 1.1rem; margin: 12px 0 4px; }
+.travellers-list, .itinerary ul, .trip ul, .quote ul { margin: 0; padding-left: 20px; }
+.journey-summary h3 { font-size: 1rem; margin: 8px 0 4px; }
+.breakdown { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; margin: 0; }
+.breakdown dt { color: var(--color-text); }
+.breakdown dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.total { font-size: 1.25rem; font-weight: 700; margin: 4px 0 0; }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+@media (min-width: 560px) { .facts { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); } }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.sign-in-prompt { display: grid; gap: 12px; }
+.trips { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.trip-card h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.trip-card p { margin: 0; }
+button.secondary { min-height: 44px; }

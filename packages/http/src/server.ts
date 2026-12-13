@@ -40,6 +40,8 @@ export type RouteContext = {
   // The raw bearer token, unverified. Present only on 'bearer' routes.
   readonly bearerToken: string | undefined;
   readonly clientIp: string;
+  // The Idempotency-Key header, when the client sent one. Undefined otherwise. Only a route that uses it reads it.
+  readonly idempotencyKey: string | undefined;
 };
 
 export type RouteResult = { readonly status: number; readonly body?: unknown };
@@ -290,6 +292,7 @@ export function createServer(config: ServerConfig, routes: readonly Route[]): Se
         body,
         bearerToken,
         clientIp,
+        idempotencyKey: singleHeader(req.headers['idempotency-key']),
       });
     } catch {
       // No message, no stack. The error is not logged here because it may carry request data.

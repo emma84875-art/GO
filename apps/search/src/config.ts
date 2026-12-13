@@ -23,7 +23,9 @@ import { DUFFEL_TEST_TOKEN_PREFIX } from '../../../packages/flights/src/adapters
 
 export type SupplierChoice =
   | { readonly kind: 'none' }
-  | { readonly kind: 'duffel'; readonly accessToken: string | undefined };
+  | { readonly kind: 'duffel'; readonly accessToken: string | undefined }
+  // Development fixtures. Allowed only when GO_ENVIRONMENT is development. Results are labelled as fixtures.
+  | { readonly kind: 'fixture' };
 
 export interface SearchConfig {
   readonly port: number;
@@ -89,6 +91,10 @@ export function parseAllowedOrigins(raw: string | undefined, allowLocal: boolean
 function readSupplier(env: Env): SupplierChoice {
   const raw = (env.SEARCH_SUPPLIER ?? 'none').trim();
   if (raw === 'none') return { kind: 'none' };
+  if (raw === 'fixture') {
+    if (env.GO_ENVIRONMENT !== 'development') throw new ConfigError('SEARCH_SUPPLIER=fixture is allowed only when GO_ENVIRONMENT is development');
+    return { kind: 'fixture' };
+  }
   if (raw === 'duffel') {
     const token = env.DUFFEL_ACCESS_TOKEN?.trim();
     if (token === undefined || token === '') return { kind: 'duffel', accessToken: undefined };
@@ -98,7 +104,7 @@ function readSupplier(env: Env): SupplierChoice {
     }
     return { kind: 'duffel', accessToken: token };
   }
-  throw new ConfigError('SEARCH_SUPPLIER must be "none" or "duffel"');
+  throw new ConfigError('SEARCH_SUPPLIER must be "none", "duffel" or "fixture"');
 }
 
 export function loadConfig(env: Env): SearchConfig {

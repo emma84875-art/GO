@@ -60,6 +60,9 @@ export function psqlExecutor(env: NodeJS.ProcessEnv = process.env, psqlBinary = 
         (error as Error & { detail?: string }).detail = stderr.trim();
         reject(error);
       });
+      // psql can exit before it reads its input (for example when the database refuses the connection). Writing to the
+      // closed pipe then fails with EPIPE. That is not a crash: the close handler above reports the failure.
+      child.stdin.on('error', () => undefined);
       // VERBOSITY sqlstate makes psql print the SQLSTATE of a failed statement, and nothing else of the statement.
       child.stdin.end(`\\set VERBOSITY sqlstate\n${sql}`);
     });

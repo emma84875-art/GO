@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { PRODUCT_TYPES, PRODUCT_MILESTONE, isProductType } from '../src/product-types.ts';
 import { HOLD_TTL_MINUTES, holdExpiresAtUtc, checkHoldConversion } from '../src/holds.ts';
 import { validateOfferSnapshot } from '../src/offer-snapshot.ts';
+import { flightProductIssues } from '../src/flight-rules.ts';
 
 const validEnvelope = {
   productType: 'hotel',
@@ -108,9 +109,57 @@ describe('offer snapshot envelope', () => {
     assert.equal(validateOfferSnapshot({ ...validEnvelope, product: [] })[0]?.code, 'invalid_shape');
   });
 
-  test('every product currently reports missing rules, so none can pass as usable before its milestone', () => {
-    for (const productType of PRODUCT_TYPES) {
+  test('products without rules yet report missing rules, so none can pass as usable before its milestone', () => {
+    for (const productType of PRODUCT_TYPES.filter((p) => p !== 'flight')) {
       assert.equal(validateOfferSnapshot({ ...validEnvelope, productType })[0]?.code, 'product_rules_not_implemented');
     }
+  });
+
+  test('a non-fixture offer is refused for every product while live inventory is not enabled', () => {
+    for (const productType of PRODUCT_TYPES) {
+      const issues = validateOfferSnapshot({ ...validEnvelope, productType, isFixture: false });
+      assert.equal(issues[0]?.code, 'live_inventory_not_enabled');
+    }
+  });
+});
+
+const flightBody = {
+  offerId: 'fixture_LOS_LHR_economy_2_ow',
+  tripType: 'one_way',
+  cabin: 'economy',
+  journeys: [[{
+    origin: 'LOS', destination: 'LHR', departureUtc: '2099-01-01T08:00:00Z', arrivalUtc: '2099-01-01T15:05:00Z',
+    departureTimeZone: 'Africa/Lagos', arrivalTimeZone: 'Europe/London', carrier: 'MK', flightNumber: '110',
+  }]],
+};
+const flightEnvelope = { productType: 'flight', currency: 'USD', amountMinor: 68000, validUntilUtc: '2099-01-01T00:00:00Z', isFixture: true, product: flightBody };
+
+describe('flight product rules', () => {
+  test('a complete one-way flight offer is accepted by the shared and flight rules', () => {
+    assert.deepEqual(validateOfferSnapshot(flightEnvelope), []);
+  });
+
+  test('a round trip needs two journeys and a multi-city trip needs at least two', () => {
+    const roundTrip = { ...flightBody, tripType: 'round_trip' };
+    assert.ok(flightProductIssues(roundTrip).some((i) => i.path === 'product.journeys'));
+    assert.deepEqual(flightProductIssues({ ...roundTrip, journeys: [flightBody.journeys[0], flightBody.journeys[0]] }), []);
+    assert.ok(flightProductIssues({ ...flightBody, tripType: 'multi_city' }).some((i) => i.path === 'product.journeys'));
+  });
+
+  test('arrival must be after departure, and airports and carriers must be well formed', () => {
+    const seg = flightBody.journeys[0][0];
+    const bad = { ...flightBody, journeys: [[{ ...seg, arrivalUtc: '2098-12-31T08:00:00Z', origin: 'lagos', carrier: 'MKK' }]] };
+    const paths = flightProductIssues(bad).map((i) => i.path).sort();
+    assert.deepEqual(paths, ['product.journeys[0][0].arrivalUtc', 'product.journeys[0][0].carrier', 'product.journeys[0][0].origin'].sort());
+  });
+
+  test('an offer id, cabin or trip type outside the allowed values is refused', () => {
+    const paths = flightProductIssues({ ...flightBody, offerId: '', cabin: 'couch', tripType: 'cruise' }).map((i) => i.path).sort();
+    assert.deepEqual(paths, ['product.cabin', 'product.offerId', 'product.tripType'].sort());
+  });
+
+  test('supplier fields inside a flight body are refused by the shared envelope', () => {
+    const issues = validateOfferSnapshot({ ...flightEnvelope, product: { ...flightBody, pnr: 'ABC123' } });
+    assert.ok(issues.some((i) => i.code === 'forbidden_field' && i.path === 'product.pnr'));
   });
 });
