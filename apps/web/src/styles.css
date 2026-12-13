@@ -391,3 +391,24 @@ fieldset.travellers legend { padding: 0; margin: 0 0 6px; float: left; width: 10
 .trip-card h2 { font-size: 1.05rem; margin: 0 0 4px; }
 .trip-card p { margin: 0; }
 button.secondary { min-height: 44px; }
+
+/* Hotels: search, results, property, room selection and the stay form. Built on the shared card, notice and facts hooks. */
+.hotel-list, .amenity-list, .room-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.hotel-card h2, .room-option h2 { font-size: 1.1rem; margin: 0 0 4px; }
+.hotel-card p, .room-option p { margin: 0 0 6px; }
+.flag { font-size: 0.85rem; font-weight: 600; color: var(--color-primary); margin: 0 0 4px; }
+.price-from { font-weight: 600; }
+.stay-form, .guest-form, .hotel-filters { display: grid; gap: 12px; max-width: 640px; }
+.field-row { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .field-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.child-ages { display: grid; gap: 12px; }
+.hotel-filters { max-width: none; }
+.hotel-filters fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.hotel-filters legend { font-weight: 600; margin-bottom: 6px; }
+.hotel-filters .check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.room-list { gap: 20px; }
+.room-option .total { font-weight: 700; }
+.field-error { color: var(--error-ink); font-weight: 600; margin: 0; }
+.hotel-trip-card .flag { margin-bottom: 2px; }
+.sign-in-prompt { display: grid; gap: 10px; }
+.cancel-control { display: grid; gap: 10px; }

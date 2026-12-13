@@ -6,7 +6,8 @@
 
 import config from '../config.js';
 import { el } from './dom.js';
-import { ApiError, createApiClient } from './api-client.js';
+import { hotelTripCard, hotelTripNode } from './hotel-views.js';
+import { ApiError } from './api-client.js';
 import { paramsFromInput, todayInLagos } from './flight-logic.js';
 import { formatMoney } from '../vendor/packages/core/src/money.js';
 import {
@@ -29,7 +30,8 @@ const CONFIRMATION_TEXT = { not_confirmed: 'Not confirmed by the airline' };
 const PAYMENT_TEXT = { not_taken: 'No payment taken' };
 const TICKET_TEXT = { not_issued: 'No tickets issued' };
 
-export const api = createApiClient({ baseUrl: config.API_BASE_URL, getToken: accessToken });
+export { api } from './api.js';
+import { api } from './api.js';
 
 function notice(text, kind = 'info') {
   return el('p', { class: `notice ${kind}`, role: kind === 'error' ? 'alert' : 'status', text });
@@ -374,6 +376,7 @@ function routeSummary(itinerary) {
 }
 
 function tripCard(trip) {
+  if (trip.productType === 'hotel') return hotelTripCard(trip);
   return el('li', { class: 'card trip-card' }, [
     el('h2', {}, [link(`#/trip?id=${encodeURIComponent(trip.id)}`, routeSummary(trip.itinerary))]),
     el('p', { text: statusHeading(trip.status) }),
@@ -397,10 +400,13 @@ export function viewTrips() {
       .then(({ trips }) => {
         if (!body.isConnected) return;
         if (trips.length === 0) {
-          body.replaceChildren(notice('You have no flight bookings yet.'), el('p', {}, [link('#/search', 'Search flights')]));
+          body.replaceChildren(
+            notice('You have no bookings yet.'),
+            el('p', {}, [link('#/search', 'Search flights'), ' · ', link('#/hotels', 'Find a hotel')]),
+          );
           return;
         }
-        body.replaceChildren(el('ul', { class: 'trips', 'aria-label': 'Your flight bookings' }, trips.map(tripCard)));
+        body.replaceChildren(el('ul', { class: 'trips', 'aria-label': 'Your bookings' }, trips.map(tripCard)));
       })
       .catch((error) => {
         if (!body.isConnected) return;
@@ -484,6 +490,7 @@ function cancelControl(trip, onCancelled) {
 }
 
 function tripNode(trip) {
+  if (trip.productType === 'hotel') return hotelTripNode(trip);
   const lapsed = trip.status === 'expired';
   const cancellable = trip.status === 'quoted';
   return el('div', { class: 'trip' }, [

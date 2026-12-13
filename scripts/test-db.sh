@@ -23,6 +23,8 @@ FLIGHT_MIGRATION="20261216000000_flight_bookings.sql"
 FLIGHT_ROLLBACK="${ROOT}/supabase/rollbacks/20261216000000_flight_bookings.down.sql"
 CANCEL_MIGRATION="20261217000000_flight_booking_cancel.sql"
 CANCEL_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000000_flight_booking_cancel.down.sql"
+HOTEL_MIGRATION="20261218000000_hotel_bookings.sql"
+HOTEL_ROLLBACK="${ROOT}/supabase/rollbacks/20261218000000_hotel_bookings.down.sql"
 
 for name in "${TEST_DB}" "${ROUNDTRIP_DB}"; do
   if [[ "${name}" != *test* ]]; then
@@ -58,6 +60,7 @@ build_database "${TEST_DB}"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/application_holds.sql"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/flight_bookings.sql"
 "${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/flight_booking_cancel.sql"
+"${PSQL[@]}" -d "${TEST_DB}" -f "${ROOT}/supabase/tests/hotel_bookings.sql"
 
 # 2. Rollback round trip on a fresh database. Roll back 19.3 (refused if it holds data), check its objects are gone,
 #    re-apply it and re-run its checks, then roll it back again so the older rollbacks can run. Roll back 19.1 guards and
@@ -65,6 +68,19 @@ build_database "${TEST_DB}"
 #    their checks. Then roll back 19.1 lifecycle, check the legacy model is back, re-apply everything in order and re-run
 #    the checks. 19.3 is re-applied last, after the 19.2 and 19.1 objects it depends on.
 build_database "${ROUNDTRIP_DB}"
+# Milestone 3 hotel bookings depend on holds, flight bookings and the shared idempotency table, so they roll back first.
+# Rolled back, re-applied with their checks, then rolled back again so the older rollbacks can run. The hotel objects are
+# re-applied at the end of this section.
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${HOTEL_ROLLBACK}"
+hotel_objects="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('hotel_quotes', 'hotel_reservations', 'hotel_booking_guests', 'hotel_room_inventory');")"
+if [[ "${hotel_objects}" != "0" ]]; then
+  echo "Rollback check failed: expected the hotel tables to be gone, found ${hotel_objects}." >&2
+  exit 1
+fi
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/hotel_bookings.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${HOTEL_ROLLBACK}"
+
 # Milestone 2 flight cancellation is the newest migration, then flight bookings, then Milestone 1 holds. Each rollback must
 # refuse when it holds data.
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CANCEL_ROLLBACK}"
@@ -143,10 +159,13 @@ fi
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/flight_bookings.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CANCEL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/flight_booking_cancel.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/hotel_bookings.sql"
 
 # 3. Concurrency: parallel sessions against their own disposable database.
 LEDGER_DB="${LEDGER_DB:-booking_ledger_concurrency_test}" bash "${ROOT}/scripts/test-ledger-concurrency.sh"
 HOLD_DB="${HOLD_DB:-booking_hold_concurrency_test}" bash "${ROOT}/scripts/test-hold-expiry-concurrency.sh"
+HOTEL_CONCURRENCY_DB="${HOTEL_CONCURRENCY_DB:-booking_hotel_concurrency_test}" bash "${ROOT}/scripts/test-hotel-inventory-concurrency.sh"
 
 # 4. Application checks: the TypeScript execution paths against the disposable test database (payments, durable fulfilment). Restart checks run
 #    the order worker in separate processes, so no in-memory state survives between runs.
@@ -154,9 +173,10 @@ LEDGER_INTEGRATION=1 PGDATABASE="${TEST_DB}" node --disable-warning=Experimental
 LEDGER_INTEGRATION=1 PGDATABASE="${TEST_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/packages/app/test/app.integration.test.ts"
 LEDGER_INTEGRATION=1 PGDATABASE="${TEST_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/packages/fulfilment/test/fulfilment.integration.test.ts"
 
-# 5. Milestone 2 API integration: the HTTP API against its own disposable database, built from every migration.
+# 5. Milestone 2 and 3 API integration: the HTTP API against its own disposable database, built from every migration.
 API_DB="${API_DB:-booking_api_test}"
 build_database "${API_DB}"
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/api.integration.test.ts"
+API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/hotel.integration.test.ts"
 
 echo "Database checks passed."

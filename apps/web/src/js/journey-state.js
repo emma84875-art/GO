@@ -3,6 +3,7 @@
 // deliberate: a held price must not be restored from storage that this page does not control.
 
 let selection = null;
+let hotelSelection = null;
 let devSession = null; // { accessToken, expiresAtUtc } from the API, only in a development build
 let flash = null;
 let tokenSource = () => null;
@@ -60,4 +61,22 @@ export function takeFlash() {
   const text = flash;
   flash = null;
   return text;
+}
+
+// The hotel selection: the stay, the room chosen, the lead guest and the held quote. Kept in memory only.
+export function startHotelSelection(value) {
+  hotelSelection = { quote: null, quoteKey: null, bookingKey: null, guest: null, ...value };
+}
+
+export function getHotelSelection() {
+  return hotelSelection;
+}
+
+export function updateHotelSelection(changes) {
+  if (hotelSelection) hotelSelection = { ...hotelSelection, ...changes };
+  return hotelSelection;
+}
+
+export function clearHotelSelection() {
+  hotelSelection = null;
 }

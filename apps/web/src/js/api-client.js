@@ -14,7 +14,7 @@ export class ApiError extends Error {
 
 const GENERIC = {
   401: 'Your sign-in has ended. Sign in again to continue.',
-  403: 'This account cannot use flight booking.',
+  403: 'This account cannot use booking.',
   404: 'We could not find that. Check the link and try again.',
   422: 'Please check the details you entered.',
   500: 'Something went wrong on our side. Please try again.',
@@ -87,5 +87,13 @@ export function createApiClient({ baseUrl, getToken, fetchImpl = globalThis.fetc
     listTrips: () => call('GET', '/api/trips'),
     getTrip: (id) => call('GET', '/api/trip', { query: { id } }),
     cancelBooking: ({ bookingId }) => call('POST', '/api/flights/bookings/cancel', { body: { bookingId } }),
+    searchHotels: (query) => call('GET', '/api/hotels/search', { query, auth: false }),
+    getHotelProperty: (query) => call('GET', '/api/hotels/property', { query, auth: false }),
+    createHotelQuote: ({ stay, idempotencyKey }) => call('POST', '/api/hotels/quotes', { body: stay, idempotencyKey }),
+    createHotelBooking: ({ quoteId, guest, idempotencyKey }) => call('POST', '/api/hotels/bookings', {
+      body: { quoteId, guest },
+      idempotencyKey,
+    }),
+    cancelHotelBooking: ({ bookingId }) => call('POST', '/api/hotels/bookings/cancel', { body: { bookingId } }),
   };
 }

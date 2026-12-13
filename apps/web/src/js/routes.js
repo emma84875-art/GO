@@ -9,6 +9,7 @@ export const STAFF_ROLES = ['support', 'operations', 'admin'];
 const KNOWN = [
   '', 'search', 'sign-in', 'sign-up', 'recover', 'reset', 'account', 'account/security', 'staff',
   'flights/passengers', 'flights/review', 'trips', 'trip',
+  'hotels', 'hotels/property', 'hotels/guest', 'hotels/review',
 ];
 
 // Parses the URL hash into a route. Query parameters after '?' are returned as params (search and trip ids).
@@ -20,6 +21,10 @@ export function parseRoute(hash) {
   const clean = pathPart.replace(/^\/+/, '').replace(/\/+$/, '');
   if (clean === 'search') {
     return { name: 'search', params: Object.fromEntries(new URLSearchParams(query)) };
+  }
+  // Hotel search and property pages keep their dates, guests and filters in the URL, so a link restores the page.
+  if (clean === 'hotels' || clean === 'hotels/property') {
+    return { name: clean, params: Object.fromEntries(new URLSearchParams(query)) };
   }
   if (!KNOWN.includes(clean)) return { name: 'not-found', params: {} };
   const params = clean === 'trip' ? Object.fromEntries(new URLSearchParams(query)) : {};
@@ -47,6 +52,11 @@ export function accessFor(route, session) {
     // The traveller and review steps show a sign-in prompt in place, so the selection is not lost on redirect.
     case 'flights/passengers':
     case 'flights/review':
+    // Hotels follow the same rule: the sign-in prompt sits in place, and the room selection is kept.
+    case 'hotels':
+    case 'hotels/property':
+    case 'hotels/guest':
+    case 'hotels/review':
       return { action: 'show' };
     case 'staff': {
       if (!session) return { action: 'redirect', to: '#/sign-in' };

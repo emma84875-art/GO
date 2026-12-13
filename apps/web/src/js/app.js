@@ -6,6 +6,7 @@ import { createAuthClient, aalOf, AuthError, PUBLIC_MESSAGES } from './auth-clie
 import { el } from './dom.js';
 import { viewHome, viewSearch } from './flight-views.js';
 import { viewPassengers, viewReview, viewTrip, viewTrips } from './booking-views.js';
+import { viewHotelGuest, viewHotelProperty, viewHotelReview, viewHotelSearch } from './hotel-views.js';
 import { hasDevSession, setDevSession, setRerender, setTokenSource } from './journey-state.js';
 import { accessFor, parseRoute } from './routes.js';
 import { ISSUE_TEXT, passwordIssues, validEmail } from './validation.js';
@@ -67,7 +68,7 @@ function renderNav() {
     el('img', { src: 'img/go-wordmark-purple.svg', alt: 'GO', class: 'logo logo-light', width: '96', height: '48' }),
     el('img', { src: 'img/go-wordmark-white.svg', alt: '', class: 'logo logo-dark', width: '96', height: '48' }),
   ]);
-  const links = [brand, el('a', { href: '#/search', text: 'Search flights' })];
+  const links = [brand, el('a', { href: '#/search', text: 'Search flights' }), el('a', { href: '#/hotels', text: 'Search hotels' })];
   if (profile || hasDevSession()) {
     links.push(el('a', { href: '#/trips', text: 'Trips' }));
   }
@@ -298,6 +299,10 @@ const VIEWS = {
   search: (params) => viewSearch(params),
   'flights/passengers': () => viewPassengers(),
   'flights/review': () => viewReview(),
+  hotels: (params) => viewHotelSearch(params),
+  'hotels/property': (params) => viewHotelProperty(params),
+  'hotels/guest': () => viewHotelGuest(),
+  'hotels/review': () => viewHotelReview(),
   trips: () => viewTrips(),
   trip: (params) => viewTrip(params),
   'sign-in': viewSignIn,

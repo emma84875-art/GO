@@ -2,34 +2,12 @@
 // passenger counts are enforced in the database; this module only builds the statements, parses the JSON answers and maps
 // the database's refusal codes to outcomes the HTTP layer can state plainly.
 
-import { LedgerDatabaseError, type SqlExecutor } from '../../../packages/operations/src/sql-executor.ts';
+import type { SqlExecutor } from '../../../packages/operations/src/sql-executor.ts';
 import { lit, litCurrency, litInt, litJson, litUuid } from './sql.ts';
+import { runJsonStatement } from './json-store.ts';
 
-export type StoreRefusal =
-  | 'not_found' // no such quote or booking for this customer (never distinguishes "not yours" from "missing")
-  | 'hold_expired' // the price hold ended before the booking was made
-  | 'quote_used' // the quote already made a booking
-  | 'not_cancellable' // the booking has moved past the quoted state, so it cannot be cancelled here
-  | 'passenger_mismatch' // the passenger count does not match the quote
-  | 'idempotency_conflict'; // the key was reused with a different request
-
-export class FlightRefusal extends Error {
-  readonly refusal: StoreRefusal;
-  constructor(refusal: StoreRefusal) {
-    super(refusal);
-    this.name = 'FlightRefusal';
-    this.refusal = refusal;
-  }
-}
-
-const REFUSALS: Readonly<Record<string, StoreRefusal>> = {
-  P0002: 'not_found',
-  GO010: 'hold_expired',
-  GO011: 'quote_used',
-  GO012: 'passenger_mismatch',
-  GO020: 'idempotency_conflict',
-  GO030: 'not_cancellable',
-};
+// Refusals are raised as StoreRefusalError (json-store.ts). The name is kept here for readers of the flight code.
+export { StoreRefusalError as FlightRefusal } from './json-store.ts';
 
 export interface QuoteCreated {
   readonly quoteId: string;
@@ -88,20 +66,8 @@ export class FlightStore {
     this.#sql = sql;
   }
 
-  // Runs one statement that returns a jsonb value. A null answer is an empty output, which becomes null.
-  async #json(statement: string): Promise<unknown> {
-    let out: string;
-    try {
-      out = await this.#sql(`select ${statement};`);
-    } catch (error) {
-      if (error instanceof LedgerDatabaseError) {
-        const refusal = REFUSALS[error.code];
-        if (refusal !== undefined) throw new FlightRefusal(refusal);
-      }
-      throw error;
-    }
-    if (out.trim() === '') return null;
-    return JSON.parse(out) as unknown;
+  #json(statement: string): Promise<unknown> {
+    return runJsonStatement(this.#sql, statement);
   }
 
   async createQuote(args: {

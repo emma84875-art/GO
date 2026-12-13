@@ -173,6 +173,7 @@ const hotelBody = {
   checkIn: '2027-02-01',
   checkOut: '2027-02-03',
   nights: 2,
+  rooms: 1,
   adults: 2,
   childAges: [8],
   lines: [
@@ -191,6 +192,8 @@ describe('hotel product rules', () => {
   test('the stay must have a valid date order and a matching night count', () => {
     assert.ok(hotelProductIssues({ ...hotelBody, checkOut: '2027-02-01' }).some((i) => i.path === 'product.checkIn'));
     assert.ok(hotelProductIssues({ ...hotelBody, nights: 3 }).some((i) => i.path === 'product.nights'));
+    assert.ok(hotelProductIssues({ ...hotelBody, rooms: 0 }).some((i) => i.path === 'product.rooms'));
+    assert.ok(hotelProductIssues({ ...hotelBody, rooms: 5 }).some((i) => i.path === 'product.rooms'));
   });
 
   test('the price lines must be whole minor-unit amounts that add up to the total', () => {

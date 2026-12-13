@@ -3,6 +3,7 @@
 // offer snapshot rules, and packages/app for passenger sealing. Every money and state decision is made by the database
 // or by these modules; the browser supplies only search criteria, an offer id, passengers and an idempotency key.
 //
+// Hotel routes (search, property, quotes, bookings, cancellation) are in hotel-app.ts.
 // Routes (all bodies JSON):
 //   GET  /health                       200 { status: "ok" }
 //   POST /api/dev/session              development only (GO_DEV_JOURNEY): 200 { accessToken, expiresAtUtc, ... }; else 404
@@ -31,7 +32,13 @@ import type { SqlExecutor } from '../../../packages/operations/src/sql-executor.
 import { authenticateCustomer } from './auth.ts';
 import type { ApiConfig } from './config.ts';
 import { DEV_CUSTOMER_EMAIL, DEV_SESSION_SECONDS, ensureDevCustomer, signDevToken } from './dev-session.ts';
-import { FlightRefusal, FlightStore, type QuoteRow, type TripRow, type SealedPassengerRow } from './flight-store.ts';
+import { FlightStore, type QuoteRow, type TripRow, type SealedPassengerRow } from './flight-store.ts';
+import { HotelStore } from './hotel-store.ts';
+import { hotelRoutes, hotelTripView } from './hotel-app.ts';
+import { refusalResponse } from './http-refusals.ts';
+import { localDate, todayInLagos } from './business-date.ts';
+
+export { todayInLagos, localDate };
 
 export const SESSION_PATH = '/api/dev/session';
 export const QUOTES_PATH = '/api/flights/quotes';
@@ -64,16 +71,6 @@ function isObject(value: unknown): value is Body {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// Business date in Lagos, the rule the search service and the web app already use.
-export function todayInLagos(now: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-}
-
-// The calendar date of an instant in the airport's own zone, so a traveller's age is read where they depart.
-export function localDate(utc: string, zone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(utc));
-}
-
 // Canonical JSON: keys sorted at every depth, so the same request always produces the same text.
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
@@ -87,6 +84,7 @@ export function createApiServer(options: ApiOptions): Server {
   const { config, sql } = options;
   const now = options.now ?? (() => new Date());
   const store = new FlightStore(sql);
+  const hotelStore = new HotelStore(sql);
   const vault = new PassengerVault(new FieldCrypto({ [config.fieldKey.keyId]: config.fieldKey.key }, config.fieldKey.keyId));
   const supplier: FlightSupplier | null =
     options.supplier ?? (config.flightSupplier === 'fixture' ? new MockFlightSupplier() : null);
@@ -159,6 +157,7 @@ export function createApiServer(options: ApiOptions): Server {
     const status = lapsed ? 'expired' : row.status;
     const base: Record<string, unknown> = {
       id: row.id,
+      productType: 'flight',
       status,
       statusReason: lapsed ? 'The price hold ended before payment. Search again for current prices.' : row.statusReason,
       quotedAtUtc: row.quotedAtUtc,
@@ -333,22 +332,30 @@ export function createApiServer(options: ApiOptions): Server {
     });
   };
 
+  // Flight and hotel bookings together, newest first. Passenger and guest names are not in the list.
   const listTrips = async (ctx: RouteContext): Promise<RouteResult> => {
     const auth = await authenticate(ctx);
     if ('status' in auth) return auth;
-    const rows = await store.trips(auth.userId);
+    const [flights, hotels] = await Promise.all([store.trips(auth.userId), hotelStore.trips(auth.userId)]);
     const nowIso = now().toISOString();
-    return json(200, { status: 'ok', trips: rows.map((row) => tripView(row, nowIso, false)) });
+    const trips = [
+      ...flights.map((row) => ({ createdAtUtc: row.createdAtUtc, view: tripView(row, nowIso, false) })),
+      ...hotels.map((row) => ({ createdAtUtc: row.createdAtUtc, view: hotelTripView(row, nowIso, null) })),
+    ].sort((a, b) => (a.createdAtUtc < b.createdAtUtc ? 1 : a.createdAtUtc > b.createdAtUtc ? -1 : 0));
+    return json(200, { status: 'ok', trips: trips.map((item) => item.view) });
   };
 
+  // One booking with its names, whichever product it is. Another customer's booking is not found.
   const getTrip = async (ctx: RouteContext): Promise<RouteResult> => {
     const auth = await authenticate(ctx);
     if ('status' in auth) return auth;
     const id = ctx.query.get('id') ?? '';
     if (!UUID.test(id)) return notFound();
-    const row = await store.trip(auth.userId, id);
-    if (row === null) return notFound();
-    return json(200, { status: 'ok', trip: tripView(row, now().toISOString(), true) });
+    const flight = await store.trip(auth.userId, id);
+    if (flight !== null) return json(200, { status: 'ok', trip: tripView(flight, now().toISOString(), true) });
+    const hotel = await hotelStore.trip(auth.userId, id);
+    if (hotel !== null) return json(200, { status: 'ok', trip: hotelTripView(hotel, now().toISOString(), vault) });
+    return notFound();
   };
 
   // Cancels an unpaid booking that is still held. Cancelling twice is safe: the second call changes nothing.
@@ -369,24 +376,15 @@ export function createApiServer(options: ApiOptions): Server {
     return json(200, { status: 'ok', trip: tripView(row, now().toISOString(), true) });
   };
 
-  // Maps a store refusal to a customer-safe answer. Anything else is an internal error with no details.
-  function refusalResponse(error: unknown): RouteResult {
-    if (!(error instanceof FlightRefusal)) return json(500, { error: 'internal_error' });
-    switch (error.refusal) {
-      case 'not_found':
-        return notFound();
-      case 'hold_expired':
-        return json(409, { status: 'hold_expired', message: 'Your price hold has ended. Search again for current prices.' });
-      case 'quote_used':
-        return json(409, { status: 'quote_used', message: 'This fare has already been booked.' });
-      case 'passenger_mismatch':
-        return json(422, { status: 'invalid', errors: { passengers: 'The number of travellers does not match this fare.' } });
-      case 'not_cancellable':
-        return json(409, { status: 'not_cancellable', message: 'This booking can no longer be cancelled here. It may have ended or moved on.' });
-      case 'idempotency_conflict':
-        return json(409, { status: 'idempotency_conflict', message: 'This request key was used for a different request. Start again.' });
-    }
-  }
+  const hotels = hotelRoutes({
+    store: hotelStore,
+    vault,
+    now,
+    catalogueOn: config.hotelCatalogue === 'fixture',
+    authenticate,
+    idempotencyKeyOf,
+    requestHash,
+  });
 
   const routes: Route[] = [
     // rateLimited: false. The platform health probe is not counted.
@@ -398,6 +396,7 @@ export function createApiServer(options: ApiOptions): Server {
     { method: 'POST', path: CANCEL_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: cancelBooking },
     { method: 'GET', path: TRIPS_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: listTrips },
     { method: 'GET', path: TRIP_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: getTrip },
+    ...hotels,
   ];
 
   const server = createServer(

@@ -30,6 +30,13 @@ function env(overrides: Record<string, string | undefined> = {}): Record<string,
 }
 
 describe('API configuration', () => {
+  test('the hotel fixture catalogue is development only, and defaults to off', () => {
+    assert.equal(loadApiConfig(env()).hotelCatalogue, 'none');
+    assert.equal(loadApiConfig(env({ HOTEL_CATALOGUE: 'fixture' })).hotelCatalogue, 'fixture');
+    assert.throws(() => loadApiConfig(env({ HOTEL_CATALOGUE: 'live' })), ConfigError);
+    assert.throws(() => loadApiConfig(env({ GO_ENVIRONMENT: 'production', GO_DEV_JOURNEY: undefined, FLIGHT_SUPPLIER: undefined, HOTEL_CATALOGUE: 'fixture' })), ConfigError);
+  });
+
   test('a complete development configuration loads', () => {
     const config = loadApiConfig(env());
     assert.equal(config.environment, 'development');

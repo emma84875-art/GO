@@ -4,7 +4,8 @@
 // customer sees the breakdown. Seasonal and percentage rules are not in this slice.
 
 import { isKnownCurrencyCode, type CurrencyCode } from '../../core/src/money.ts';
-import { isOccupancyAllowed, isValidOccupancyRule, type OccupancyRule } from './occupancy.ts';
+import { isStayAllowed } from './stay-rules.ts';
+import { isValidOccupancyRule, type OccupancyRule } from './occupancy.ts';
 import { nightsBetween } from './nights.ts';
 
 export interface RoomType {
@@ -22,6 +23,7 @@ export interface StayRequest {
   checkOut: string;
   adults: number;
   childAges: readonly number[];
+  rooms?: number; // defaults to one room
 }
 
 export interface PriceLine {
@@ -30,7 +32,7 @@ export interface PriceLine {
 }
 
 export type StayPrice =
-  | { ok: true; currency: CurrencyCode; nights: number; totalMinor: number; lines: PriceLine[] }
+  | { ok: true; currency: CurrencyCode; nights: number; rooms: number; totalMinor: number; lines: PriceLine[] }
   | { ok: false; reason: 'dates' | 'occupancy' | 'rate' | 'currency' };
 
 const isMinor = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
@@ -39,11 +41,13 @@ export function priceStay(request: StayRequest): StayPrice {
   if (!isKnownCurrencyCode(request.currency)) return { ok: false, reason: 'currency' };
   const nights = nightsBetween(request.checkIn, request.checkOut);
   if (nights === null) return { ok: false, reason: 'dates' };
+  const rooms = request.rooms ?? 1;
   if (!isValidOccupancyRule(request.room.occupancy)) return { ok: false, reason: 'occupancy' };
-  if (!isOccupancyAllowed(request.room.occupancy, request.adults, request.childAges)) return { ok: false, reason: 'occupancy' };
+  if (!isStayAllowed(request.room.occupancy, rooms, request.adults, request.childAges)) return { ok: false, reason: 'occupancy' };
   if (!isMinor(request.room.nightlyRateMinor) || !isMinor(request.room.childNightlyRateMinor)) return { ok: false, reason: 'rate' };
 
-  const roomMinor = request.room.nightlyRateMinor * nights;
+  const nightWord = nights === 1 ? 'night' : 'nights';
+  const roomMinor = request.room.nightlyRateMinor * nights * rooms;
   const children = request.childAges.length;
   const childMinor = request.room.childNightlyRateMinor * nights * children;
   const totalMinor = roomMinor + childMinor;
@@ -51,9 +55,10 @@ export function priceStay(request: StayRequest): StayPrice {
     return { ok: false, reason: 'rate' };
   }
 
-  const lines: PriceLine[] = [{ label: `${request.room.name}, ${nights} ${nights === 1 ? 'night' : 'nights'}`, amountMinor: roomMinor }];
+  const roomLabel = rooms === 1 ? `${request.room.name}, ${nights} ${nightWord}` : `${request.room.name}, ${rooms} rooms, ${nights} ${nightWord}`;
+  const lines: PriceLine[] = [{ label: roomLabel, amountMinor: roomMinor }];
   if (children > 0 && childMinor > 0) {
-    lines.push({ label: `Children, ${children} × ${nights} ${nights === 1 ? 'night' : 'nights'}`, amountMinor: childMinor });
+    lines.push({ label: `Children, ${children} × ${nights} ${nightWord}`, amountMinor: childMinor });
   }
-  return { ok: true, currency: request.currency, nights, totalMinor, lines };
+  return { ok: true, currency: request.currency, nights, rooms, totalMinor, lines };
 }

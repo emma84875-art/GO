@@ -26,10 +26,15 @@ export interface SealedPassenger {
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} '.-]{0,99}$/u;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function checkDetails(details: PassengerDetails): void {
-  if (!NAME_PATTERN.test(details.firstName.trim()) || !NAME_PATTERN.test(details.lastName.trim())) {
-    throw new RangeError('passenger names must be 1 to 100 letters, spaces, apostrophes, periods or hyphens');
+function checkName(name: string): void {
+  if (!NAME_PATTERN.test(name.trim())) {
+    throw new RangeError('names must be 1 to 100 letters, spaces, apostrophes, periods or hyphens');
   }
+}
+
+function checkDetails(details: PassengerDetails): void {
+  checkName(details.firstName);
+  checkName(details.lastName);
   // The round trip rejects dates that JavaScript would roll over, such as 1990-02-31.
   const parsed = DATE_PATTERN.test(details.dateOfBirth) ? new Date(`${details.dateOfBirth}T00:00:00Z`) : null;
   if (parsed === null || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== details.dateOfBirth) {
@@ -51,6 +56,26 @@ export class PassengerVault {
       firstNameSealed: this.#crypto.encrypt(details.firstName.trim(), `${base}:first_name`),
       lastNameSealed: this.#crypto.encrypt(details.lastName.trim(), `${base}:last_name`),
       dateOfBirthSealed: this.#crypto.encrypt(details.dateOfBirth, `${base}:date_of_birth`),
+    };
+  }
+
+  // The lead guest of a hotel booking: a name only. Bound to the booking's lead position, so a value cannot be moved to a
+  // flight passenger row or another booking.
+  sealLeadGuest(bookingId: string, names: { firstName: string; lastName: string }): { firstNameSealed: string; lastNameSealed: string } {
+    checkName(names.firstName);
+    checkName(names.lastName);
+    const base = `guest:${bookingId}:lead`;
+    return {
+      firstNameSealed: this.#crypto.encrypt(names.firstName.trim(), `${base}:first_name`),
+      lastNameSealed: this.#crypto.encrypt(names.lastName.trim(), `${base}:last_name`),
+    };
+  }
+
+  openLeadGuest(bookingId: string, sealed: { firstNameSealed: string; lastNameSealed: string }): { firstName: string; lastName: string } {
+    const base = `guest:${bookingId}:lead`;
+    return {
+      firstName: this.#crypto.decrypt(sealed.firstNameSealed, `${base}:first_name`),
+      lastName: this.#crypto.decrypt(sealed.lastNameSealed, `${base}:last_name`),
     };
   }
 

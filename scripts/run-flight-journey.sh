@@ -3,7 +3,8 @@
 #   - the API (fixture supplier, development journey) on port 3002, against the database booking_api_test
 #   - the search service (fixture supplier) on port 3001
 #   - a development web build served on port 4173
-#   - the Playwright browser journey (scripts/browser-flight-journey.mjs), desktop and phone-sized
+#   - the Playwright browser journeys: flights (scripts/browser-flight-journey.mjs) and hotels
+#     (scripts/browser-hotel-journey.mjs), desktop and phone-sized
 #
 # Requires the PostgreSQL test cluster (PGHOST, PGPORT, PGUSER set as for scripts/test-db.sh) and the database
 # booking_api_test, which scripts/test-db.sh builds. Nothing here is deployable: the development journey and the
@@ -55,7 +56,7 @@ echo "run-flight-journey: starting API on ${API_PORT} (development journey, fixt
 env GO_ENVIRONMENT=development PORT="${API_PORT}" PGDATABASE="${API_DB}" \
   API_ALLOWED_ORIGINS="${ORIGIN}" API_ALLOW_LOCAL_ORIGINS=true API_HTTPS=false \
   API_JWT_SECRET="${JWT_SECRET}" API_JWT_ISSUER="https://go-dev.invalid/auth/v1" \
-  GO_FIELD_KEY="${FIELD_KEY}" GO_FIELD_KEY_ID=k1 FLIGHT_SUPPLIER=fixture GO_DEV_JOURNEY=true \
+  GO_FIELD_KEY="${FIELD_KEY}" GO_FIELD_KEY_ID=k1 FLIGHT_SUPPLIER=fixture HOTEL_CATALOGUE=fixture GO_DEV_JOURNEY=true \
   node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/apps/api/src/main.ts" \
   >"${LOG_DIR}/api.log" 2>&1 &
 PIDS+=($!)
@@ -74,3 +75,6 @@ wait_for "${ORIGIN}/index.html" "web app"
 
 GO_WEB_URL="${ORIGIN}" GO_API_URL="http://localhost:${API_PORT}" \
   node "${ROOT}/scripts/browser-flight-journey.mjs"
+
+GO_WEB_URL="${ORIGIN}" GO_API_URL="http://localhost:${API_PORT}" \
+  node "${ROOT}/scripts/browser-hotel-journey.mjs"

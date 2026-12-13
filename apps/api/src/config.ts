@@ -10,6 +10,8 @@
 //   API_JWT_ISSUER            required. The issuer the session tokens must carry.
 //   GO_FIELD_KEY              required. Base64 of 32 random bytes. Encrypts passenger names and dates of birth at rest.
 //   GO_FIELD_KEY_ID           optional. Key identifier stored in each ciphertext. Default "k1".
+//   HOTEL_CATALOGUE           optional. "none" (default: hotel search and booking are refused) or "fixture".
+//                             "fixture" is development only and returns GO's development hotel catalogue, never live rooms.
 //   FLIGHT_SUPPLIER           optional. "none" (default: bookings are refused with a clear message) or "fixture".
 //                             "fixture" is development only and returns development fixtures, never live fares.
 //   GO_DEV_JOURNEY            optional. "true" issues development sign-in tokens for the customer journey. Development only.
@@ -19,6 +21,7 @@
 // A production start with a development-only switch, or without a required value, exits before serving a request.
 
 export type FlightSupplierChoice = 'none' | 'fixture';
+export type HotelCatalogueChoice = 'none' | 'fixture';
 
 export interface ApiConfig {
   readonly environment: 'development' | 'production';
@@ -30,6 +33,8 @@ export interface ApiConfig {
   readonly jwt: { readonly hmacSecret: string; readonly issuer: string };
   readonly fieldKey: { readonly keyId: string; readonly key: Uint8Array };
   readonly flightSupplier: FlightSupplierChoice;
+  // Hotel rooms and rates. 'fixture' serves GO's development catalogue, never live inventory; development only.
+  readonly hotelCatalogue: HotelCatalogueChoice;
   readonly devJourney: boolean;
 }
 
@@ -102,6 +107,10 @@ export function loadApiConfig(env: Env): ApiConfig {
   if (supplierRaw !== 'none' && supplierRaw !== 'fixture') throw new ConfigError('FLIGHT_SUPPLIER must be "none" or "fixture"');
   if (supplierRaw === 'fixture' && !development) throw new ConfigError('FLIGHT_SUPPLIER=fixture is allowed only in development');
 
+  const hotelRaw = (env.HOTEL_CATALOGUE ?? 'none').trim();
+  if (hotelRaw !== 'none' && hotelRaw !== 'fixture') throw new ConfigError('HOTEL_CATALOGUE must be "none" or "fixture"');
+  if (hotelRaw === 'fixture' && !development) throw new ConfigError('HOTEL_CATALOGUE=fixture is allowed only in development');
+
   if (env.GO_DEV_JOURNEY === 'true' && !development) throw new ConfigError('GO_DEV_JOURNEY is allowed only in development');
 
   return {
@@ -117,6 +126,7 @@ export function loadApiConfig(env: Env): ApiConfig {
     jwt: { hmacSecret: secret, issuer },
     fieldKey: { keyId, key: new Uint8Array(key) },
     flightSupplier: supplierRaw,
+    hotelCatalogue: hotelRaw,
     devJourney: env.GO_DEV_JOURNEY === 'true',
   };
 }

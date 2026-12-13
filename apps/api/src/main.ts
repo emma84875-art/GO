@@ -23,6 +23,7 @@ function start(): void {
       port: config.port,
       environment: config.environment,
       flightSupplier: config.flightSupplier,
+      hotelCatalogue: config.hotelCatalogue,
       devJourney: config.devJourney,
     }) + '\n');
   });

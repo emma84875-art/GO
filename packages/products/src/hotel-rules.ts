@@ -43,6 +43,7 @@ export function hotelProductIssues(product: Record<string, unknown>): SnapshotIs
     bad('product.nights');
   }
 
+  if (!Number.isInteger(product.rooms) || (product.rooms as number) < 1 || (product.rooms as number) > 4) bad('product.rooms');
   if (!Number.isInteger(product.adults) || (product.adults as number) < 1 || (product.adults as number) > 9) bad('product.adults');
   const ages = product.childAges;
   if (!Array.isArray(ages) || ages.length > 9 || ages.some((age) => !Number.isInteger(age) || age < 0 || age > 17)) {
