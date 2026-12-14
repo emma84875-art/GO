@@ -73,6 +73,13 @@ function fieldBlock(id, labelText, control, extra = []) {
   return { error, element: el('div', { class: 'field' }, [el('label', { for: id, text: labelText }), control, ...extra, error]) };
 }
 
+// What a customer is told when airport search fails. A build with no API address is not a network fault.
+export function airportSearchMessage(error) {
+  if (error?.code === 'not_connected') return 'Airport search is not connected in this version of GO. Type a city or code once the service is connected.';
+  if (error?.status === 503) return 'Airport search is not available right now.';
+  return 'We could not search airports. Check your connection and try again.';
+}
+
 // Airport picker: an accessible combobox with a listbox. Keyboard: arrows move, Enter chooses, Escape closes.
 function airportField(id, labelText, code) {
   const listId = `${id}-options`;
@@ -177,9 +184,7 @@ function airportField(id, labelText, code) {
       } catch (error) {
         if (current !== attempt) return;
         clearOptions();
-        say(error?.status === 503
-          ? 'Airport search is not available right now.'
-          : 'We could not search airports. Check your connection and try again.');
+        say(airportSearchMessage(error));
       }
     }, 200);
   }
