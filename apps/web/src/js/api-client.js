@@ -96,5 +96,18 @@ export function createApiClient({ baseUrl, getToken, fetchImpl = globalThis.fetc
       idempotencyKey,
     }),
     cancelHotelBooking: ({ bookingId }) => call('POST', '/api/hotels/bookings/cancel', { body: { bookingId } }),
+    carRentalLocations: () => call('GET', '/api/car-rentals/locations', { auth: false }),
+    searchCarRentals: (query) => call('GET', '/api/car-rentals/search', { query, auth: false }),
+    getCarVehicle: (query) => call('GET', '/api/car-rentals/vehicle', { query, auth: false }),
+    createCarQuote: ({ search, model, fullCover, drivers, idempotencyKey }) => call('POST', '/api/car-rentals/quotes', {
+      body: { ...search, model, fullCover, drivers },
+      idempotencyKey,
+    }),
+    getCarQuote: (id) => call('GET', '/api/car-rentals/quote', { query: { id }, auth: true }),
+    createCarBooking: ({ quoteId, drivers, idempotencyKey }) => call('POST', '/api/car-rentals/bookings', {
+      body: { quoteId, drivers },
+      idempotencyKey,
+    }),
+    cancelCarBooking: ({ bookingId }) => call('POST', '/api/car-rentals/bookings/cancel', { body: { bookingId } }),
   };
 }

@@ -24,6 +24,7 @@ function start(): void {
       environment: config.environment,
       flightSupplier: config.flightSupplier,
       hotelCatalogue: config.hotelCatalogue,
+      carRentalCatalogue: config.carRentalCatalogue,
       devJourney: config.devJourney,
     }) + '\n');
   });

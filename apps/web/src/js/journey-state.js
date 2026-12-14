@@ -4,6 +4,7 @@
 
 let selection = null;
 let hotelSelection = null;
+let carSelection = null; // the car rental selection: vehicle, drivers (in memory only, never stored), quote and keys
 let devSession = null; // { accessToken, expiresAtUtc } from the API, only in a development build
 let flash = null;
 let tokenSource = () => null;
@@ -79,4 +80,23 @@ export function updateHotelSelection(changes) {
 
 export function clearHotelSelection() {
   hotelSelection = null;
+}
+
+// The car rental selection: the search, the vehicle, the drivers and the held quote. Driver details live here only, in
+// memory. They are never written to browser storage, a URL or a log.
+export function startCarSelection(value) {
+  carSelection = { quote: null, quoteKey: null, bookingKey: null, drivers: null, ...value };
+}
+
+export function getCarSelection() {
+  return carSelection;
+}
+
+export function updateCarSelection(changes) {
+  if (carSelection) carSelection = { ...carSelection, ...changes };
+  return carSelection;
+}
+
+export function clearCarSelection() {
+  carSelection = null;
 }

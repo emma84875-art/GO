@@ -34,6 +34,8 @@ import type { ApiConfig } from './config.ts';
 import { DEV_CUSTOMER_EMAIL, DEV_SESSION_SECONDS, ensureDevCustomer, signDevToken } from './dev-session.ts';
 import { FlightStore, type QuoteRow, type TripRow, type SealedPassengerRow } from './flight-store.ts';
 import { HotelStore } from './hotel-store.ts';
+import { CarRentalStore } from './car-rental-store.ts';
+import { carRentalRoutes, carTripView } from './car-rental-app.ts';
 import { hotelRoutes, hotelTripView } from './hotel-app.ts';
 import { refusalResponse } from './http-refusals.ts';
 import { localDate, todayInLagos } from './business-date.ts';
@@ -85,6 +87,7 @@ export function createApiServer(options: ApiOptions): Server {
   const now = options.now ?? (() => new Date());
   const store = new FlightStore(sql);
   const hotelStore = new HotelStore(sql);
+  const carStore = new CarRentalStore(sql);
   const vault = new PassengerVault(new FieldCrypto({ [config.fieldKey.keyId]: config.fieldKey.key }, config.fieldKey.keyId));
   const supplier: FlightSupplier | null =
     options.supplier ?? (config.flightSupplier === 'fixture' ? new MockFlightSupplier() : null);
@@ -332,15 +335,16 @@ export function createApiServer(options: ApiOptions): Server {
     });
   };
 
-  // Flight and hotel bookings together, newest first. Passenger and guest names are not in the list.
+  // Flight, hotel and car rental bookings together, newest first. Passenger, guest and driver names are not in the list.
   const listTrips = async (ctx: RouteContext): Promise<RouteResult> => {
     const auth = await authenticate(ctx);
     if ('status' in auth) return auth;
-    const [flights, hotels] = await Promise.all([store.trips(auth.userId), hotelStore.trips(auth.userId)]);
+    const [flights, hotels, cars] = await Promise.all([store.trips(auth.userId), hotelStore.trips(auth.userId), carStore.trips(auth.userId)]);
     const nowIso = now().toISOString();
     const trips = [
       ...flights.map((row) => ({ createdAtUtc: row.createdAtUtc, view: tripView(row, nowIso, false) })),
       ...hotels.map((row) => ({ createdAtUtc: row.createdAtUtc, view: hotelTripView(row, nowIso, null) })),
+      ...cars.map((row) => ({ createdAtUtc: row.createdAtUtc, view: carTripView(row, nowIso, null) })),
     ].sort((a, b) => (a.createdAtUtc < b.createdAtUtc ? 1 : a.createdAtUtc > b.createdAtUtc ? -1 : 0));
     return json(200, { status: 'ok', trips: trips.map((item) => item.view) });
   };
@@ -355,6 +359,8 @@ export function createApiServer(options: ApiOptions): Server {
     if (flight !== null) return json(200, { status: 'ok', trip: tripView(flight, now().toISOString(), true) });
     const hotel = await hotelStore.trip(auth.userId, id);
     if (hotel !== null) return json(200, { status: 'ok', trip: hotelTripView(hotel, now().toISOString(), vault) });
+    const car = await carStore.trip(auth.userId, id);
+    if (car !== null) return json(200, { status: 'ok', trip: carTripView(car, now().toISOString(), vault) });
     return notFound();
   };
 
@@ -386,6 +392,16 @@ export function createApiServer(options: ApiOptions): Server {
     requestHash,
   });
 
+  const cars = carRentalRoutes({
+    store: carStore,
+    vault,
+    now,
+    catalogueOn: config.carRentalCatalogue === 'fixture',
+    authenticate,
+    idempotencyKeyOf,
+    requestHash,
+  });
+
   const routes: Route[] = [
     // rateLimited: false. The platform health probe is not counted.
     { method: 'GET', path: '/health', auth: 'public', credentials: false, rateLimited: false, handler: health },
@@ -397,6 +413,7 @@ export function createApiServer(options: ApiOptions): Server {
     { method: 'GET', path: TRIPS_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: listTrips },
     { method: 'GET', path: TRIP_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: getTrip },
     ...hotels,
+    ...cars,
   ];
 
   const server = createServer(

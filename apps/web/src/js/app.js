@@ -7,6 +7,7 @@ import { el } from './dom.js';
 import { viewHome, viewSearch } from './flight-views.js';
 import { viewPassengers, viewReview, viewTrip, viewTrips } from './booking-views.js';
 import { viewHotelGuest, viewHotelProperty, viewHotelReview, viewHotelSearch } from './hotel-views.js';
+import { viewCarDriver, viewCarReview, viewCarSearch, viewCarVehicle } from './car-views.js';
 import { hasDevSession, setDevSession, setRerender, setTokenSource } from './journey-state.js';
 import { accessFor, parseRoute } from './routes.js';
 import { ISSUE_TEXT, passwordIssues, validEmail } from './validation.js';
@@ -68,7 +69,7 @@ function renderNav() {
     el('img', { src: 'img/go-wordmark-purple.svg', alt: 'GO', class: 'logo logo-light', width: '96', height: '48' }),
     el('img', { src: 'img/go-wordmark-white.svg', alt: '', class: 'logo logo-dark', width: '96', height: '48' }),
   ]);
-  const links = [brand, el('a', { href: '#/search', text: 'Search flights' }), el('a', { href: '#/hotels', text: 'Search hotels' })];
+  const links = [brand, el('a', { href: '#/search', text: 'Search flights' }), el('a', { href: '#/hotels', text: 'Search hotels' }), el('a', { href: '#/car-rentals', text: 'Rent a car' })];
   if (profile || hasDevSession()) {
     links.push(el('a', { href: '#/trips', text: 'Trips' }));
   }
@@ -303,6 +304,10 @@ const VIEWS = {
   'hotels/property': (params) => viewHotelProperty(params),
   'hotels/guest': () => viewHotelGuest(),
   'hotels/review': () => viewHotelReview(),
+  'car-rentals': (params) => viewCarSearch(params),
+  'car-rentals/vehicle': (params) => viewCarVehicle(params),
+  'car-rentals/driver': () => viewCarDriver(),
+  'car-rentals/review': () => viewCarReview(),
   trips: () => viewTrips(),
   trip: (params) => viewTrip(params),
   'sign-in': viewSignIn,

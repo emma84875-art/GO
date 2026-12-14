@@ -7,6 +7,7 @@
 import { isProductType, type ProductType } from './product-types.ts';
 import { flightProductIssues } from './flight-rules.ts';
 import { hotelProductIssues } from './hotel-rules.ts';
+import { carRentalProductIssues } from './car-rental-rules.ts';
 
 export interface OfferSnapshotEnvelope {
   productType: ProductType;
@@ -28,6 +29,7 @@ export type SnapshotIssueCode =
   | 'forbidden_field'
   | 'product_rules_not_implemented'
   | 'invalid_product_body'
+  | 'driver_data_not_allowed'
   | 'live_inventory_not_enabled';
 
 export interface SnapshotIssue {
@@ -57,6 +59,7 @@ type ProductRules = (product: Record<string, unknown>) => SnapshotIssue[];
 const PRODUCT_RULES: Partial<Record<ProductType, ProductRules>> = {
   flight: flightProductIssues,
   hotel: hotelProductIssues,
+  car_rental: carRentalProductIssues,
 };
 
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;

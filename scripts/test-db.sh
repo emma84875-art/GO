@@ -27,6 +27,8 @@ IDEMPOTENCY_MIGRATION="20261217000100_idempotency_records.sql"
 IDEMPOTENCY_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000100_idempotency_records.down.sql"
 HOTEL_MIGRATION="20261217000200_hotel_bookings.sql"
 HOTEL_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000200_hotel_bookings.down.sql"
+CAR_MIGRATION="20261217000300_car_rentals.sql"
+CAR_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000300_car_rentals.down.sql"
 
 for name in "${TEST_DB}" "${ROUNDTRIP_DB}"; do
   if [[ "${name}" != *test* ]]; then
@@ -70,6 +72,18 @@ build_database "${TEST_DB}"
 #    their checks. Then roll back 19.1 lifecycle, check the legacy model is back, re-apply everything in order and re-run
 #    the checks. 19.3 is re-applied last, after the 19.2 and 19.1 objects it depends on.
 build_database "${ROUNDTRIP_DB}"
+# Milestone 4 car rentals are the newest migration. They are rolled back first, checked, re-applied with their database
+# checks, then rolled back again. Their rollback refuses while any car row exists, so it can only run on this fresh database.
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CAR_ROLLBACK}"
+car_objects="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('car_rental_providers', 'car_rental_policies', 'car_locations', 'car_models', 'car_model_prices', 'car_fleet', 'car_quotes', 'car_reservations', 'car_booking_drivers');")"
+if [[ "${car_objects}" != "0" ]]; then
+  echo "Rollback check failed: expected the car rental tables to be gone, found ${car_objects}." >&2
+  exit 1
+fi
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_rentals.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CAR_ROLLBACK}"
+
 # Milestone 3 hotel bookings depend on holds and on the product-neutral idempotency records, so they roll back first.
 # Rolled back, re-applied with their checks, then rolled back again so the older rollbacks can run. The idempotency records
 # roll back once the hotel rollback has run, and are re-applied before the hotel migration is re-applied. The hotel objects
@@ -171,11 +185,14 @@ fi
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/flight_booking_cancel.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/hotel_bookings.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_rentals.sql"
 
 # 3. Concurrency: parallel sessions against their own disposable database.
 LEDGER_DB="${LEDGER_DB:-booking_ledger_concurrency_test}" bash "${ROOT}/scripts/test-ledger-concurrency.sh"
 HOLD_DB="${HOLD_DB:-booking_hold_concurrency_test}" bash "${ROOT}/scripts/test-hold-expiry-concurrency.sh"
 HOTEL_CONCURRENCY_DB="${HOTEL_CONCURRENCY_DB:-booking_hotel_concurrency_test}" bash "${ROOT}/scripts/test-hotel-inventory-concurrency.sh"
+CAR_CONCURRENCY_DB="${CAR_CONCURRENCY_DB:-booking_car_concurrency_test}" bash "${ROOT}/scripts/test-car-rental-concurrency.sh"
 
 # 4. Application checks: the TypeScript execution paths against the disposable test database (payments, durable fulfilment). Restart checks run
 #    the order worker in separate processes, so no in-memory state survives between runs.
@@ -188,5 +205,6 @@ API_DB="${API_DB:-booking_api_test}"
 build_database "${API_DB}"
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/api.integration.test.ts"
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/hotel.integration.test.ts"
+API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/car-rental.integration.test.ts"
 
 echo "Database checks passed."

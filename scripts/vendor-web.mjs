@@ -28,6 +28,10 @@ const ENTRIES = [
   'packages/hotels/src/input.ts',
   'packages/hotels/src/results.ts',
   'packages/hotels/src/nights.ts',
+  'packages/car-rentals/src/search.ts',
+  'packages/car-rentals/src/local-time.ts',
+  'packages/car-rentals/src/pricing.ts',
+  'packages/car-rentals/src/rental-rules.ts',
 ];
 
 const FORBIDDEN_SOURCE = /\/adapters\//;

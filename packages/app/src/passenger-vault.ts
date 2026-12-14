@@ -79,6 +79,23 @@ export class PassengerVault {
     };
   }
 
+  // Car rental drivers: see sealCarDriverWith. Exposed here so every sealed personal field shares one vault.
+  sealCarDriver(bookingId: string, position: number, details: CarDriverDetails): SealedCarDriver {
+    return sealCarDriverWith(this.#crypto, bookingId, position, details);
+  }
+
+  openCarDriver(bookingId: string, position: number, sealed: SealedCarDriver): CarDriverDetails {
+    return openCarDriverWith(this.#crypto, bookingId, position, sealed);
+  }
+
+  // Names only, for the trip view. Licence and date fields are never opened for a trip.
+  openCarDriverName(bookingId: string, position: number, sealed: { firstNameSealed: string; lastNameSealed: string }): { firstName: string; lastName: string } {
+    return {
+      firstName: this.#crypto.decrypt(sealed.firstNameSealed, carDriverAad(bookingId, position, 'first_name')),
+      lastName: this.#crypto.decrypt(sealed.lastNameSealed, carDriverAad(bookingId, position, 'last_name')),
+    };
+  }
+
   open(bookingId: string, passengerIndex: number, sealed: SealedPassenger): PassengerDetails {
     const base = `passenger:${bookingId}:${passengerIndex}`;
     return {
@@ -87,4 +104,76 @@ export class PassengerVault {
       dateOfBirth: this.#crypto.decrypt(sealed.dateOfBirthSealed, `${base}:date_of_birth`),
     };
   }
+}
+
+// Car rental drivers (docs/31). Every sensitive driver field is sealed, bound to the booking and to the driver's position
+// (1 is the lead renter). Only derived facts (age, licence months, country, validity) are stored in clear, so the database
+// can enforce the rental policy without holding the details themselves.
+export interface CarDriverDetails {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly dateOfBirth: string; // YYYY-MM-DD
+  readonly licenceNumber: string;
+  readonly licenceIssuedOn: string; // YYYY-MM-DD
+  readonly licenceExpiresOn: string; // YYYY-MM-DD
+}
+
+export interface SealedCarDriver {
+  readonly firstNameSealed: string;
+  readonly lastNameSealed: string;
+  readonly dateOfBirthSealed: string;
+  readonly licenceNumberSealed: string;
+  readonly licenceIssuedSealed: string;
+  readonly licenceExpiresSealed: string;
+}
+
+const LICENCE_NUMBER_VAULT_PATTERN = /^[A-Za-z0-9]{5,20}$/;
+const CAR_DRIVER_FIELDS = ['first_name', 'last_name', 'date_of_birth', 'licence_number', 'licence_issued', 'licence_expires'] as const;
+
+function checkRealDate(value: string, label: string): void {
+  const parsed = DATE_PATTERN.test(value) ? new Date(`${value}T00:00:00Z`) : null;
+  if (parsed === null || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new RangeError(`${label} must be a real date in YYYY-MM-DD form`);
+  }
+}
+
+function checkCarDriver(details: CarDriverDetails): void {
+  checkName(details.firstName);
+  checkName(details.lastName);
+  checkRealDate(details.dateOfBirth, 'date of birth');
+  if (!LICENCE_NUMBER_VAULT_PATTERN.test(details.licenceNumber.trim())) {
+    throw new RangeError('licence number must be 5 to 20 letters or digits');
+  }
+  checkRealDate(details.licenceIssuedOn, 'licence issue date');
+  checkRealDate(details.licenceExpiresOn, 'licence expiry date');
+}
+
+function carDriverAad(bookingId: string, position: number, field: (typeof CAR_DRIVER_FIELDS)[number]): string {
+  if (!Number.isInteger(position) || position < 1 || position > 4) throw new RangeError('driver position must be 1 to 4');
+  return `car-driver:${bookingId}:${position}:${field}`;
+}
+
+export function sealCarDriverWith(crypto: FieldCrypto, bookingId: string, position: number, details: CarDriverDetails): SealedCarDriver {
+  checkCarDriver(details);
+  const seal = (value: string, field: (typeof CAR_DRIVER_FIELDS)[number]) => crypto.encrypt(value, carDriverAad(bookingId, position, field));
+  return {
+    firstNameSealed: seal(details.firstName.trim(), 'first_name'),
+    lastNameSealed: seal(details.lastName.trim(), 'last_name'),
+    dateOfBirthSealed: seal(details.dateOfBirth, 'date_of_birth'),
+    licenceNumberSealed: seal(details.licenceNumber.trim(), 'licence_number'),
+    licenceIssuedSealed: seal(details.licenceIssuedOn, 'licence_issued'),
+    licenceExpiresSealed: seal(details.licenceExpiresOn, 'licence_expires'),
+  };
+}
+
+export function openCarDriverWith(crypto: FieldCrypto, bookingId: string, position: number, sealed: SealedCarDriver): CarDriverDetails {
+  const open = (value: string, field: (typeof CAR_DRIVER_FIELDS)[number]) => crypto.decrypt(value, carDriverAad(bookingId, position, field));
+  return {
+    firstName: open(sealed.firstNameSealed, 'first_name'),
+    lastName: open(sealed.lastNameSealed, 'last_name'),
+    dateOfBirth: open(sealed.dateOfBirthSealed, 'date_of_birth'),
+    licenceNumber: open(sealed.licenceNumberSealed, 'licence_number'),
+    licenceIssuedOn: open(sealed.licenceIssuedSealed, 'licence_issued'),
+    licenceExpiresOn: open(sealed.licenceExpiresSealed, 'licence_expires'),
+  };
 }

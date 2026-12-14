@@ -56,7 +56,7 @@ echo "run-flight-journey: starting API on ${API_PORT} (development journey, fixt
 env GO_ENVIRONMENT=development PORT="${API_PORT}" PGDATABASE="${API_DB}" \
   API_ALLOWED_ORIGINS="${ORIGIN}" API_ALLOW_LOCAL_ORIGINS=true API_HTTPS=false \
   API_JWT_SECRET="${JWT_SECRET}" API_JWT_ISSUER="https://go-dev.invalid/auth/v1" \
-  GO_FIELD_KEY="${FIELD_KEY}" GO_FIELD_KEY_ID=k1 FLIGHT_SUPPLIER=fixture HOTEL_CATALOGUE=fixture GO_DEV_JOURNEY=true \
+  GO_FIELD_KEY="${FIELD_KEY}" GO_FIELD_KEY_ID=k1 FLIGHT_SUPPLIER=fixture HOTEL_CATALOGUE=fixture CAR_RENTAL_CATALOGUE=fixture GO_DEV_JOURNEY=true API_RATE_LIMIT=1000 \
   node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/apps/api/src/main.ts" \
   >"${LOG_DIR}/api.log" 2>&1 &
 PIDS+=($!)
@@ -78,3 +78,6 @@ GO_WEB_URL="${ORIGIN}" GO_API_URL="http://localhost:${API_PORT}" \
 
 GO_WEB_URL="${ORIGIN}" GO_API_URL="http://localhost:${API_PORT}" \
   node "${ROOT}/scripts/browser-hotel-journey.mjs"
+
+GO_WEB_URL="${ORIGIN}" GO_API_URL="http://localhost:${API_PORT}" \
+  node "${ROOT}/scripts/browser-car-rental-journey.mjs"

@@ -12,6 +12,8 @@
 //   GO_FIELD_KEY_ID           optional. Key identifier stored in each ciphertext. Default "k1".
 //   HOTEL_CATALOGUE           optional. "none" (default: hotel search and booking are refused) or "fixture".
 //                             "fixture" is development only and returns GO's development hotel catalogue, never live rooms.
+//   CAR_RENTAL_CATALOGUE       optional. "none" (default: car rental search and booking are refused) or "fixture".
+//                             "fixture" is development only and returns GO's development car rental catalogue, never live vehicles.
 //   FLIGHT_SUPPLIER           optional. "none" (default: bookings are refused with a clear message) or "fixture".
 //                             "fixture" is development only and returns development fixtures, never live fares.
 //   GO_DEV_JOURNEY            optional. "true" issues development sign-in tokens for the customer journey. Development only.
@@ -22,6 +24,7 @@
 
 export type FlightSupplierChoice = 'none' | 'fixture';
 export type HotelCatalogueChoice = 'none' | 'fixture';
+export type CarRentalCatalogueChoice = 'none' | 'fixture';
 
 export interface ApiConfig {
   readonly environment: 'development' | 'production';
@@ -35,6 +38,8 @@ export interface ApiConfig {
   readonly flightSupplier: FlightSupplierChoice;
   // Hotel rooms and rates. 'fixture' serves GO's development catalogue, never live inventory; development only.
   readonly hotelCatalogue: HotelCatalogueChoice;
+  // Car rental vehicles and rates. 'fixture' serves GO's development catalogue, never live fleets; development only.
+  readonly carRentalCatalogue: CarRentalCatalogueChoice;
   readonly devJourney: boolean;
 }
 
@@ -111,6 +116,10 @@ export function loadApiConfig(env: Env): ApiConfig {
   if (hotelRaw !== 'none' && hotelRaw !== 'fixture') throw new ConfigError('HOTEL_CATALOGUE must be "none" or "fixture"');
   if (hotelRaw === 'fixture' && !development) throw new ConfigError('HOTEL_CATALOGUE=fixture is allowed only in development');
 
+  const carRaw = (env.CAR_RENTAL_CATALOGUE ?? 'none').trim();
+  if (carRaw !== 'none' && carRaw !== 'fixture') throw new ConfigError('CAR_RENTAL_CATALOGUE must be "none" or "fixture"');
+  if (carRaw === 'fixture' && !development) throw new ConfigError('CAR_RENTAL_CATALOGUE=fixture is allowed only in development');
+
   if (env.GO_DEV_JOURNEY === 'true' && !development) throw new ConfigError('GO_DEV_JOURNEY is allowed only in development');
 
   return {
@@ -127,6 +136,7 @@ export function loadApiConfig(env: Env): ApiConfig {
     fieldKey: { keyId, key: new Uint8Array(key) },
     flightSupplier: supplierRaw,
     hotelCatalogue: hotelRaw,
+    carRentalCatalogue: carRaw,
     devJourney: env.GO_DEV_JOURNEY === 'true',
   };
 }

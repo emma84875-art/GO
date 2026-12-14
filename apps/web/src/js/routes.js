@@ -10,6 +10,7 @@ const KNOWN = [
   '', 'search', 'sign-in', 'sign-up', 'recover', 'reset', 'account', 'account/security', 'staff',
   'flights/passengers', 'flights/review', 'trips', 'trip',
   'hotels', 'hotels/property', 'hotels/guest', 'hotels/review',
+  'car-rentals', 'car-rentals/vehicle', 'car-rentals/driver', 'car-rentals/review',
 ];
 
 // Parses the URL hash into a route. Query parameters after '?' are returned as params (search and trip ids).
@@ -23,7 +24,8 @@ export function parseRoute(hash) {
     return { name: 'search', params: Object.fromEntries(new URLSearchParams(query)) };
   }
   // Hotel search and property pages keep their dates, guests and filters in the URL, so a link restores the page.
-  if (clean === 'hotels' || clean === 'hotels/property') {
+  // Car rental search and vehicle pages keep their places, dates and filters in the URL too.
+  if (clean === 'hotels' || clean === 'hotels/property' || clean === 'car-rentals' || clean === 'car-rentals/vehicle') {
     return { name: clean, params: Object.fromEntries(new URLSearchParams(query)) };
   }
   if (!KNOWN.includes(clean)) return { name: 'not-found', params: {} };
@@ -57,6 +59,10 @@ export function accessFor(route, session) {
     case 'hotels/property':
     case 'hotels/guest':
     case 'hotels/review':
+    case 'car-rentals':
+    case 'car-rentals/vehicle':
+    case 'car-rentals/driver':
+    case 'car-rentals/review':
       return { action: 'show' };
     case 'staff': {
       if (!session) return { action: 'redirect', to: '#/sign-in' };

@@ -21,5 +21,9 @@ export function refusalResponse(error: unknown): RouteResult {
       return json(409, { status: 'idempotency_conflict', message: 'This request key was used for a different request. Start again.' });
     case 'sold_out':
       return json(409, { status: 'sold_out', message: 'Those rooms are no longer free for these dates. Search again for current rooms.' });
+    case 'driver_ineligible':
+      return json(422, { status: 'driver_ineligible', message: 'One or more drivers do not meet the requirements for this rental. Check the driver details.' });
+    case 'invalid_rental':
+      return json(422, { status: 'invalid', message: 'This rental cannot be booked for those times or length. Search again.' });
   }
 }

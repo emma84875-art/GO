@@ -12,7 +12,9 @@ export type StoreRefusal =
   | 'not_cancellable' // the booking has moved past the quoted state, so it cannot be cancelled here
   | 'passenger_mismatch' // the passenger count does not match the quote
   | 'idempotency_conflict' // the key was reused with a different request
-  | 'sold_out'; // a hotel room is not free for the whole stay
+  | 'sold_out' // a hotel room or a vehicle is not free for the whole period
+  | 'driver_ineligible' // a driver does not meet the rental's policy (the message names no person)
+  | 'invalid_rental'; // branch times, rental length, one-way or pickup rules are not met
 
 export class StoreRefusalError extends Error {
   readonly refusal: StoreRefusal;
@@ -32,6 +34,8 @@ export const REFUSAL_CODES: Readonly<Record<string, StoreRefusal>> = {
   GO020: 'idempotency_conflict',
   GO030: 'not_cancellable',
   GO040: 'sold_out',
+  GO050: 'driver_ineligible',
+  GO060: 'invalid_rental',
 };
 
 // Runs `select <statement>;` and returns the parsed jsonb answer (null when the database returns nothing).

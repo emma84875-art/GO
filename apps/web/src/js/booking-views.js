@@ -7,6 +7,7 @@
 import config from '../config.js';
 import { el } from './dom.js';
 import { hotelTripCard, hotelTripNode } from './hotel-views.js';
+import { carTripCard, carTripNode } from './car-views.js';
 import { ApiError } from './api-client.js';
 import { paramsFromInput, todayInLagos } from './flight-logic.js';
 import { formatMoney } from '../vendor/packages/core/src/money.js';
@@ -377,6 +378,7 @@ function routeSummary(itinerary) {
 
 function tripCard(trip) {
   if (trip.productType === 'hotel') return hotelTripCard(trip);
+  if (trip.productType === 'car_rental') return carTripCard(trip);
   return el('li', { class: 'card trip-card' }, [
     el('h2', {}, [link(`#/trip?id=${encodeURIComponent(trip.id)}`, routeSummary(trip.itinerary))]),
     el('p', { text: statusHeading(trip.status) }),
@@ -491,6 +493,7 @@ function cancelControl(trip, onCancelled) {
 
 function tripNode(trip) {
   if (trip.productType === 'hotel') return hotelTripNode(trip);
+  if (trip.productType === 'car_rental') return carTripNode(trip);
   const lapsed = trip.status === 'expired';
   const cancellable = trip.status === 'quoted';
   return el('div', { class: 'trip' }, [

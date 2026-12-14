@@ -71,7 +71,8 @@ describe('application holds', () => {
 
 describe('offer snapshot envelope', () => {
   test('a well-formed envelope passes the shared checks and reports only the missing product rules', () => {
-    assert.deepEqual(validateOfferSnapshot({ ...validEnvelope, productType: 'car_rental' }), [{ code: 'product_rules_not_implemented', path: 'productType' }]);
+    // Car rentals now have their own rules (car-rental-rules.test.ts). Holiday packages have none yet.
+    assert.deepEqual(validateOfferSnapshot({ ...validEnvelope, productType: 'holiday_package' }), [{ code: 'product_rules_not_implemented', path: 'productType' }]);
   });
 
   test('unknown product types, bad currency, bad amounts and bad expiry are each reported', () => {
@@ -111,7 +112,7 @@ describe('offer snapshot envelope', () => {
   });
 
   test('products without rules yet report missing rules, so none can pass as usable before its milestone', () => {
-    for (const productType of PRODUCT_TYPES.filter((p) => p !== 'flight' && p !== 'hotel')) {
+    for (const productType of PRODUCT_TYPES.filter((p) => p !== 'flight' && p !== 'hotel' && p !== 'car_rental')) {
       assert.equal(validateOfferSnapshot({ ...validEnvelope, productType })[0]?.code, 'product_rules_not_implemented');
     }
   });
