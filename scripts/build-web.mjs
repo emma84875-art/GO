@@ -137,16 +137,28 @@ export function buildModeFrom(env) {
 // Settings for the output. A production build refuses the development journey. A development build replaces the
 // journey flag and the addresses; the source config.js is not changed.
 export function settingsFor(source, mode, env) {
+  // A blank variable counts as unset. The production build takes the deployed API and search addresses from the
+  // environment (GO_API_BASE_URL, GO_FLIGHT_SEARCH_ENDPOINT); the HTTPS and origin rules below still apply to them.
+  const fromEnv = (name, fallback) => {
+    const value = (env[name] ?? '').trim();
+    return value === '' ? fallback : value;
+  };
   if (mode === 'production') {
     if (source.DEVELOPMENT_JOURNEY !== false) return { error: 'DEVELOPMENT_JOURNEY must be false in a production build' };
-    return { settings: source };
+    return {
+      settings: {
+        ...source,
+        API_BASE_URL: fromEnv('GO_API_BASE_URL', source.API_BASE_URL ?? null),
+        FLIGHT_SEARCH_ENDPOINT: fromEnv('GO_FLIGHT_SEARCH_ENDPOINT', source.FLIGHT_SEARCH_ENDPOINT ?? null),
+      },
+    };
   }
   return {
     settings: {
       ...source,
       DEVELOPMENT_JOURNEY: true,
-      API_BASE_URL: env.GO_API_BASE_URL ?? null,
-      FLIGHT_SEARCH_ENDPOINT: env.GO_FLIGHT_SEARCH_ENDPOINT ?? source.FLIGHT_SEARCH_ENDPOINT ?? null,
+      API_BASE_URL: fromEnv('GO_API_BASE_URL', null),
+      FLIGHT_SEARCH_ENDPOINT: fromEnv('GO_FLIGHT_SEARCH_ENDPOINT', source.FLIGHT_SEARCH_ENDPOINT ?? null),
     },
   };
 }

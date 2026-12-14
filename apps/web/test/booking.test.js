@@ -114,6 +114,18 @@ describe('production build rules for the booking journey', () => {
     assert.equal(settingsFor(source, 'production', {}).settings.DEVELOPMENT_JOURNEY, false);
   });
 
+  it('reads the deployed API and search addresses from the environment in a production build', () => {
+    const { settings } = settingsFor(source, 'production', { GO_API_BASE_URL: 'https://api.example.test', GO_FLIGHT_SEARCH_ENDPOINT: '' });
+    assert.equal(settings.API_BASE_URL, 'https://api.example.test');
+    assert.equal(settings.FLIGHT_SEARCH_ENDPOINT, null, 'a blank variable is unset');
+    assert.equal(settingsFor(source, 'production', {}).settings.API_BASE_URL, null, 'nothing set means not connected');
+  });
+
+  it('refuses an http API address in a production build', () => {
+    const { settings } = settingsFor(source, 'production', { GO_API_BASE_URL: 'http://api.example.test' });
+    assert.deepEqual(originFor(settings.API_BASE_URL, 'API_BASE_URL', { development: false }).error !== undefined, true);
+  });
+
   it('turns the development journey on only in a development build', () => {
     const { settings } = settingsFor(source, 'development', { GO_API_BASE_URL: 'http://localhost:3002' });
     assert.equal(settings.DEVELOPMENT_JOURNEY, true);

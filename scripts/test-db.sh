@@ -254,4 +254,27 @@ API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarn
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/car-rental.integration.test.ts"
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/airport.integration.test.ts"
 
+# 6. Production migration runner: a fresh database gets the test shim (Supabase provides auth in production), then every
+#    migration once. A second run must apply nothing, and the record count must equal the number of migration files.
+MIGRATE_DB="${MIGRATE_DB:-booking_migrate_test}"
+if [[ "${MIGRATE_DB}" != *test* ]]; then
+  echo "Refusing to run: database name must contain the word 'test' (got '${MIGRATE_DB}')." >&2
+  exit 1
+fi
+"${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS ${MIGRATE_DB};" -c "CREATE DATABASE ${MIGRATE_DB};"
+"${PSQL[@]}" -d "${MIGRATE_DB}" -f "${ROOT}/supabase/tests/00_supabase_shim.sql"
+PGDATABASE="${MIGRATE_DB}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/migrate.mjs" > /dev/null
+second="$(PGDATABASE="${MIGRATE_DB}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/migrate.mjs")"
+if [[ "${second}" != *'"applied":[]'* ]]; then
+  echo "Migration runner check failed: the second run applied migrations: ${second}" >&2
+  exit 1
+fi
+files="$(find "${ROOT}/supabase/migrations" -name '*.sql' | wc -l | tr -d ' ')"
+records="$("${PSQL[@]}" -d "${MIGRATE_DB}" -At -c "select count(*) from public.go_schema_migrations")"
+if [[ "${files}" != "${records}" ]]; then
+  echo "Migration runner check failed: ${records} records for ${files} files." >&2
+  exit 1
+fi
+echo "Migration runner: ${records} migrations applied once; the second run applied none."
+
 echo "Database checks passed."

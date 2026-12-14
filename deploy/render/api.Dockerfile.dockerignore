@@ -1,0 +1,11 @@
+.git
+.journey-logs
+**/node_modules
+apps/web/dist
+apps/web/src/vendor
+apps/search
+docs
+brand
+*.log
+.env
+.env.*

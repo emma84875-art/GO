@@ -1,0 +1,108 @@
+# 33. Deployment: GO API, Supabase and the web app
+
+Status: deployment files written and verified locally. Not deployed. The sandbox cannot reach Render (its network proxy refuses api.render.com and the live site), and the Docker daemon is not running here, so the API image has not been built. Nothing below claims a live result.
+
+No secret value appears in this repository or in this document. Each secret is entered by the owner in the Render dashboard or the Supabase dashboard.
+
+## 1. Services
+
+| Service | Platform and plan | Source | Purpose |
+| --- | --- | --- | --- |
+| `go-api-staging` | Render web service, Docker runtime, free plan | `deploy/render/api.yaml`, image `deploy/render/api.Dockerfile` | The GO API: airport search, flights, hotels, cars, trips. |
+| Web site (static) | Render static site, free plan | `npm run build:web`, publish `apps/web/dist` | The customer web app. |
+| `go-search-staging` | Render web service, free plan | `deploy/render/search-service.yaml` (unchanged) | Flight search through the supplier. Not connected until a supplier is approved. |
+| Supabase project | Supabase, PostgreSQL and Auth | Migrations from `supabase/migrations` | Database and sign-in. |
+
+### 1.1 `go-api-staging` (create in the Render dashboard from `deploy/render/api.yaml`)
+
+- Runtime: Docker. Dockerfile: `deploy/render/api.Dockerfile`. Docker build context: repository root.
+- Health check path: `/health`. Auto-deploy: off, so the owner approves each deploy.
+- Start: the image's command runs `scripts/migrate.mjs` (applies pending migrations, idempotent), then `apps/api/src/main.ts`. Render's free plan has no pre-deploy command, so migrations run at start.
+- The image contains the PostgreSQL client (`psql`). The API calls `psql` for every database operation.
+- Port: Render sets `PORT`. The API reads it.
+
+### 1.2 Web site (static)
+
+- Build command: `npm run build:web`
+- Publish directory: `apps/web/dist`
+- Environment variables:
+  - `GO_API_BASE_URL`: the API's HTTPS origin, for example `https://<api-service-name>.onrender.com`. No path, no trailing slash. Required for the airport search to work. The build refuses `http://` in production.
+  - `GO_FLIGHT_SEARCH_ENDPOINT`: the search service's search route, for example `https://<search-service>.onrender.com/api/flights/search`. Leave unset until the search service is running. Flight search shows "not connected" without it.
+  - Do not set `GO_WEB_BUILD`. It defaults to `production`. A development build turns on the development journey, which production refuses.
+- The API must list this site's origin in `API_ALLOWED_ORIGINS` (see section 3).
+
+### 1.3 Free plan limits
+
+Free services sleep after about 15 minutes without traffic. The first request after a sleep is slow. The first airport search after a sleep may time out in the browser; retry it. No paid upgrade is part of this plan.
+
+## 2. Supabase
+
+Requirements:
+
+1. Auth enabled. The API verifies Supabase Auth tokens with HS256. Confirm the project still signs tokens with the legacy JWT secret. If the project has moved to asymmetric signing keys, HS256 verification fails and the API needs changing first.
+2. Database connection: use the session pooler (IPv4), not the direct connection, because Render's free plan has no IPv6 route. Port `5432`. Username `postgres.<project-ref>`. SSL required.
+3. Schema state before the first API start:
+   - On an empty project, the API's start command applies all 19 migrations in order.
+   - If the schema was already built from these files by hand, check it first, then record the migrations without running them: `PGDATABASE=postgres node --experimental-strip-types scripts/migrate.mjs --baseline`. Do not baseline a schema you have not checked. The runner refuses an edited applied migration.
+4. Airport catalogue: the attached OurAirports file is not in the repository (12.8 MB). Import it once, from a workstation that has the file, after the migrations have run:
+
+   ```
+   PGHOST=<session-pooler-host> PGPORT=5432 PGUSER=postgres.<project-ref> PGDATABASE=postgres PGSSLMODE=require \
+   node --experimental-strip-types scripts/import-airports.mjs --csv <path-to-airports.csv>
+   ```
+
+   Supply `PGPASSWORD` from the dashboard in your shell. Do not type it into a shared log. The importer checks the file's SHA-256 against the pinned value (`feee91e9…b6b5c1`). A repeat run reports `already-published` and changes nothing.
+
+Row counts from the attached file (verified locally, the same importer): 86,476 records. Commercial (customer search) 4,009. IATA code but excluded type (heliport, seaplane base, balloonport, closed) 254. IATA code but no scheduled service 4,791. No IATA code 77,422.
+
+## 3. Environment variables
+
+Names, whether required, and where the value comes from. Values are never written here.
+
+### 3.1 `go-api-staging`
+
+| Variable | Set in | Value source |
+| --- | --- | --- |
+| `GO_ENVIRONMENT` | blueprint | `production` |
+| `API_ALLOWED_ORIGINS` | dashboard (secret: no) | The web site's exact origin, for example `https://go-yeqi.onrender.com`. |
+| `API_JWT_ISSUER` | dashboard | `https://<project-ref>.supabase.co/auth/v1` |
+| `API_JWT_SECRET` | dashboard, secret | Supabase dashboard, Project Settings, API, JWT secret. At least 32 characters. |
+| `GO_FIELD_KEY` | dashboard, secret | 32 random bytes, base64. Generate once with a local tool and store it in a password manager. Losing it makes sealed passenger data unreadable. |
+| `GO_FIELD_KEY_ID` | blueprint | `k1` |
+| `FLIGHT_SUPPLIER`, `HOTEL_CATALOGUE`, `CAR_RENTAL_CATALOGUE` | blueprint | `none`. The API refuses `fixture` in production. |
+| `API_RATE_LIMIT` | blueprint | `120` requests per minute per address. |
+| `PGHOST` | dashboard, secret | Supabase session pooler host. |
+| `PGPORT` | blueprint | `5432` |
+| `PGDATABASE` | blueprint | `postgres` |
+| `PGUSER` | dashboard, secret | `postgres.<project-ref>` |
+| `PGPASSWORD` | dashboard, secret | Supabase database password. |
+| `PGSSLMODE` | blueprint | `require` |
+
+Optional, left unset: `API_HTTPS` (defaults to on), `API_MAX_BODY_BYTES`, `API_RATE_WINDOW_SECONDS`. `GO_DEV_JOURNEY`, `API_ALLOW_LOCAL_ORIGINS` and any `fixture` value are refused in production.
+
+### 3.2 Web site
+
+| Variable | Value source |
+| --- | --- |
+| `GO_API_BASE_URL` | The API service's HTTPS address. |
+| `GO_FLIGHT_SEARCH_ENDPOINT` | Optional, see section 1.2. |
+
+## 4. Manual dashboard actions still needed
+
+Because the sandbox cannot reach Render, the owner must do these in the Render dashboard, in order:
+
+1. Create the `go-api-staging` service from the repository's `deploy/render/api.yaml` (Blueprint, or manually with the same settings). Confirm the Dockerfile path and the root build context.
+2. Enter the secret variables in section 3.1 (`API_JWT_SECRET`, `GO_FIELD_KEY`, `PGHOST`, `PGUSER`, `PGPASSWORD`) and the origin variables (`API_ALLOWED_ORIGINS`, `API_JWT_ISSUER`).
+3. Approve the first deploy. Watch the start log. It should print the migration summary and then `"event":"started"` with `"environment":"production"`.
+4. Open `https://<api-service>/health` and expect `{"status":"ok"}`.
+5. On the static site (go-yeqi), set the build command `npm run build:web`, publish directory `apps/web/dist`, and `GO_API_BASE_URL` to the API address. Trigger a deploy.
+6. Import the airport file (section 2.4) from a workstation.
+7. Check the live picker: an exact code, a city, an airport name, and a country.
+
+## 5. What was verified locally, and how
+
+- Migration runner (`scripts/migrate.mjs`): applies all 19 migrations on an empty database; a second run applies none; an edited applied migration is refused; a failing migration rolls back completely and leaves no record. Part of `scripts/test-db.sh`.
+- API production start: `GO_ENVIRONMENT=production` with the production start command (migrate, then serve). `/health` returns 200. CORS allows the listed origin and no other. Airport search returns 503 before import and exact results after it.
+- Importer: repeat runs are idempotent, a file with a different checksum is refused, and classifications match the counts in section 2.
+- Web: the production build reads `GO_API_BASE_URL`, adds that origin to the Content Security Policy, refuses an `http://` origin, and treats blank variables as unset.
+- Not verified: the Docker image build (no daemon), the Render services, the live site, and the Supabase project itself.

@@ -1,0 +1,56 @@
+# Render Blueprint for the GO API (staging). Free plan only, Docker runtime (the API needs the psql client).
+#
+# Nothing is deployed from this file until the owner creates the service in Render and approves the first deploy
+# (autoDeploy is off). Secret values are entered in the Render dashboard, never here. docs/33-deployment.md lists each
+# value, where it comes from, and the exact settings.
+#
+# Migrations run at container start (scripts/migrate.mjs). Free plans have no pre-deploy command.
+
+services:
+  - type: web
+    name: go-api-staging
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: GO_ENVIRONMENT
+        value: production
+      # Exact origin of the static web site, for example https://go-yeqi.onrender.com. No wildcard, path or slash.
+      - key: API_ALLOWED_ORIGINS
+        sync: false
+      # Issuer of the Supabase Auth JWTs: https://<project-ref>.supabase.co/auth/v1
+      - key: API_JWT_ISSUER
+        sync: false
+      # Shared secret that verifies Supabase Auth JWTs (the project's JWT secret). At least 32 characters.
+      - key: API_JWT_SECRET
+        sync: false
+      # Field encryption key for passenger and driver data: 32 random bytes, base64. Generate once and keep it safe.
+      - key: GO_FIELD_KEY
+        sync: false
+      - key: GO_FIELD_KEY_ID
+        value: k1
+      # Suppliers stay off until each one is approved. The airport catalogue does not need a supplier.
+      - key: FLIGHT_SUPPLIER
+        value: none
+      - key: HOTEL_CATALOGUE
+        value: none
+      - key: CAR_RENTAL_CATALOGUE
+        value: none
+      - key: API_RATE_LIMIT
+        value: "120"
+      # Supabase connection (session pooler, see docs/33-deployment.md). The password is a secret.
+      - key: PGHOST
+        sync: false
+      - key: PGPORT
+        value: "5432"
+      - key: PGDATABASE
+        value: postgres
+      - key: PGUSER
+        sync: false
+      - key: PGPASSWORD
+        sync: false
+      - key: PGSSLMODE
+        value: require
