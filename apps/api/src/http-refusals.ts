@@ -25,5 +25,7 @@ export function refusalResponse(error: unknown): RouteResult {
       return json(422, { status: 'driver_ineligible', message: 'One or more drivers do not meet the requirements for this rental. Check the driver details.' });
     case 'invalid_rental':
       return json(422, { status: 'invalid', message: 'This rental cannot be booked for those times or length. Search again.' });
+    case 'catalogue_unavailable':
+      return json(503, { status: 'unavailable', message: 'The airport list is not available right now.' });
   }
 }

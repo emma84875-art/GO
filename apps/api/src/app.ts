@@ -37,6 +37,8 @@ import { HotelStore } from './hotel-store.ts';
 import { CarRentalStore } from './car-rental-store.ts';
 import { carRentalRoutes, carTripView } from './car-rental-app.ts';
 import { hotelRoutes, hotelTripView } from './hotel-app.ts';
+import { AirportStore } from './airport-store.ts';
+import { airportRoutes } from './airport-app.ts';
 import { refusalResponse } from './http-refusals.ts';
 import { localDate, todayInLagos } from './business-date.ts';
 
@@ -88,6 +90,7 @@ export function createApiServer(options: ApiOptions): Server {
   const store = new FlightStore(sql);
   const hotelStore = new HotelStore(sql);
   const carStore = new CarRentalStore(sql);
+  const airportStore = new AirportStore(sql);
   const vault = new PassengerVault(new FieldCrypto({ [config.fieldKey.keyId]: config.fieldKey.key }, config.fieldKey.keyId));
   const supplier: FlightSupplier | null =
     options.supplier ?? (config.flightSupplier === 'fixture' ? new MockFlightSupplier() : null);
@@ -412,6 +415,7 @@ export function createApiServer(options: ApiOptions): Server {
     { method: 'POST', path: CANCEL_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: cancelBooking },
     { method: 'GET', path: TRIPS_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: listTrips },
     { method: 'GET', path: TRIP_PATH, auth: 'bearer', crossSite: true, credentials: false, handler: getTrip },
+    ...airportRoutes({ store: airportStore }),
     ...hotels,
     ...cars,
   ];

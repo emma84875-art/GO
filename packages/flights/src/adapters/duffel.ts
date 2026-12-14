@@ -13,7 +13,6 @@ import type { CurrencyCode, Money } from '../../../core/src/money.ts';
 import { isCurrencyCode, minorUnitExponent, money } from '../../../core/src/money.ts';
 import type { FxRateSnapshot } from '../../../core/src/pricing.ts';
 import { convertMoney } from '../../../core/src/pricing.ts';
-import { findAirport } from '../airports.ts';
 import {
   SupplierUnavailableError,
   legsOf,
@@ -125,9 +124,9 @@ function normaliseSegments(rawSegments: unknown): Segment[] {
     if (!originCode || !destCode || !raw.departing_at || !raw.arriving_at) {
       throw new SupplierUnavailableError('invalid_response', 'Segment is missing required fields');
     }
-    // Time zone comes from the supplier when present, otherwise from our airport data.
-    const departureTimeZone = raw.origin?.time_zone ?? findAirport(originCode)?.timeZone;
-    const arrivalTimeZone = raw.destination?.time_zone ?? findAirport(destCode)?.timeZone;
+    // The supplier states each airport's time zone. GO does not guess one, so a segment without it is refused.
+    const departureTimeZone = raw.origin?.time_zone;
+    const arrivalTimeZone = raw.destination?.time_zone;
     if (!departureTimeZone || !arrivalTimeZone) {
       throw new SupplierUnavailableError('invalid_response', `Unknown time zone for ${originCode} or ${destCode}`);
     }

@@ -22,7 +22,6 @@ export const VENDOR = join(ROOT, 'apps', 'web', 'src', 'vendor');
 // Browser entry points. Everything they import (directly or not) is copied too.
 const ENTRIES = [
   'packages/flights/src/search-service.ts',
-  'packages/flights/src/airports.ts',
   'packages/flights/src/offer-filters.ts',
   'packages/flights/src/search.ts',
   'packages/hotels/src/input.ts',

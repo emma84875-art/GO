@@ -127,7 +127,7 @@ Current state (24 Nov 2026 review): OurAirports is the preferred source. Verifie
 - The rate limiter and its counts live in one process. Two instances would each allow the full limit. Behind Render's proxy the limit may be shared by all users (see section 3). Staging must run one instance.
 - Duffel sandbox calls are not yet verified against a live sandbox. Do not enable live credentials.
 - Staging at `go-yeqi.onrender.com` could not be reached from the build sandbox (403 from the agent proxy), so no live staging check has been run.
-- The airport list is the 10-airport fixture until an owner-approved dataset is chosen.
+- The airport list is the published OurAirports catalogue (`docs/32-airport-catalogue.md`), served by the GO API. The search service does not read it.
 - No FX source is connected, so no conversion happens. A fare is shown in the currency the supplier sells it in, with a note when that differs from the requested currency. A fresh snapshot for the pair would allow conversion; none is supplied by this service.
 - Passengers: adults, children and infants are sent to the supplier as `adult`, `child` and `infant_without_seat`. Child pricing and infant pricing are not verified against the sandbox. The results page says infant fares are not confirmed.
 - Free-plan cold starts make the first search slow.
@@ -144,7 +144,7 @@ Current state (24 Nov 2026 review): OurAirports is the preferred source. Verifie
 
 - [ ] Approve deploying the search service to Render staging (free plan, sleeps when idle). Nothing is deployed yet.
 - [ ] Create and approve a Duffel sandbox token, and resolve the Nigeria sign-up question (`docs/05`).
-- [ ] Choose the airport dataset. Recommended: OurAirports, after its IATA field is verified. Not OpenFlights without approving its licence terms.
+- [x] Airport dataset: OurAirports, integrated (`docs/32-airport-catalogue.md`). Its licence is to be re-checked on the live site before launch.
 - [ ] Supply the published support email or phone, or keep "not published yet".
 - [ ] Approve or refuse the error tints in `styles.css` (still pending).
 - [ ] Decide whether to commit and push the Phase 17 and 18 work. Nothing has been committed or pushed.
@@ -161,7 +161,7 @@ Each correction below was approved by the owner. None is deployed, committed or 
 - **Cold start.** The browser waits 75 seconds (`SEARCH_TIMEOUT_MS`), separately from the service's supplier timeout of 15 seconds. After about five seconds the page says the service is waking up. No fare or result is shown in its place.
 - **Rate-limit table.** It holds at most 50,000 addresses. Expired windows are removed once per window, and more often while the table is large. When the table is full, a new address is refused until space is freed. Forwarded-address headers are still not read. Tests: `packages/http/test/http.test.ts` and `apps/search/test/search-service.test.ts`.
 - **Duffel timer.** The abort timer runs until the body has been read. A slow body is a timeout. Test: `packages/flights/test/corrections.test.ts`.
-- **Airport wording.** The help text says the list is a demonstration list and not every airport. The fixture is labelled as incomplete. No OurAirports data is imported.
+- **Airport wording.** The picker says only scheduled commercial airports are listed. The catalogue is the OurAirports snapshot, pinned by checksum.
 - **Documentation.** `docs/22` no longer says multi-city is unsupported.
 
 Known limits after this phase:

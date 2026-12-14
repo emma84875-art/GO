@@ -14,7 +14,8 @@ export type StoreRefusal =
   | 'idempotency_conflict' // the key was reused with a different request
   | 'sold_out' // a hotel room or a vehicle is not free for the whole period
   | 'driver_ineligible' // a driver does not meet the rental's policy (the message names no person)
-  | 'invalid_rental'; // branch times, rental length, one-way or pickup rules are not met
+  | 'invalid_rental' // branch times, rental length, one-way or pickup rules are not met
+  | 'catalogue_unavailable'; // no airport catalogue has been published yet
 
 export class StoreRefusalError extends Error {
   readonly refusal: StoreRefusal;
@@ -36,6 +37,7 @@ export const REFUSAL_CODES: Readonly<Record<string, StoreRefusal>> = {
   GO040: 'sold_out',
   GO050: 'driver_ineligible',
   GO060: 'invalid_rental',
+  GO080: 'catalogue_unavailable',
 };
 
 // Runs `select <statement>;` and returns the parsed jsonb answer (null when the database returns nothing).

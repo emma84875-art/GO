@@ -22,7 +22,7 @@ import {
 } from './flight-logic.js';
 import { airlinesIn, buildResultCards } from './flight-view.js';
 import { chooseFare } from './booking-views.js';
-import { searchAirports } from '../vendor/packages/flights/src/airports.js';
+import { airportTitle, loadAirportLabels, rememberAirports, searchAirports } from './airports.js';
 import { CABIN_CLASSES, CABIN_LABELS, MAX_TRAVELLERS } from '../vendor/packages/flights/src/search.js';
 
 const CACHE_LIMIT = 20;
@@ -94,6 +94,11 @@ function airportField(id, labelText, code) {
     input.value = airportLabel(code);
     input.dataset.iata = code;
   }
+  if (code) {
+    loadAirportLabels([code]).then(() => {
+      if (input.dataset.iata === code) input.value = airportLabel(code);
+    });
+  }
   const list = el('ul', { id: listId, role: 'listbox', class: 'options', hidden: true, 'aria-label': `${labelText} airports` });
   let options = [];
   let active = -1;
@@ -114,18 +119,32 @@ function airportField(id, labelText, code) {
     else input.removeAttribute('aria-activedescendant');
   }
   function choose(airport) {
-    input.value = `${airport.city} (${airport.iata})`;
+    input.value = airportTitle(airport);
     input.dataset.iata = airport.iata;
     close();
   }
-  function show(query) {
-    options = searchAirports(query);
+  // Suggestions come from the API. Requests are debounced, and a stale answer never overwrites a newer one.
+  const status = el('p', { id: `${id}-status`, class: 'help', role: 'status', 'aria-live': 'polite', hidden: true });
+  const say = (text) => {
+    status.textContent = text;
+    status.hidden = !text;
+  };
+  const clearOptions = () => {
+    options = [];
+    list.replaceChildren();
+    list.hidden = true;
+    setExpanded(false);
+    active = -1;
+  };
+  let timer = null;
+  let attempt = 0;
+  function renderOptions(answer) {
     list.replaceChildren(...options.map((airport, index) => el('li', {
       id: `${listId}-${index}`,
       role: 'option',
       class: 'option',
       'aria-selected': 'false',
-      text: `${airport.city} (${airport.iata}), ${airport.name}`,
+      text: `${airportTitle(airport)}, ${airport.name}${airport.country?.name ? `, ${airport.country.name}` : ''}`,
       onmousedown: (event) => {
         event.preventDefault();
         choose(airport);
@@ -134,6 +153,35 @@ function airportField(id, labelText, code) {
     active = -1;
     list.hidden = options.length === 0;
     setExpanded(options.length > 0);
+    if (answer.total === 0) say('No scheduled commercial airport matches. Try a city, airport name, country or three-letter code.');
+    else if (answer.truncated) say(`Showing ${answer.shown} of ${answer.total} matches. Type more to narrow the list.`);
+    else say(`${answer.total} ${answer.total === 1 ? 'match' : 'matches'}.`);
+  }
+  function show(query) {
+    clearTimeout(timer);
+    const q = query.trim();
+    if (q === '') {
+      clearOptions();
+      say('');
+      return;
+    }
+    const current = ++attempt;
+    say('Searching airports…');
+    timer = setTimeout(async () => {
+      try {
+        const answer = await searchAirports(q);
+        if (current !== attempt) return;
+        rememberAirports(answer.results);
+        options = answer.results;
+        renderOptions(answer);
+      } catch (error) {
+        if (current !== attempt) return;
+        clearOptions();
+        say(error?.status === 503
+          ? 'Airport search is not available right now.'
+          : 'We could not search airports. Check your connection and try again.');
+      }
+    }, 200);
   }
 
   input.addEventListener('input', () => {
@@ -157,15 +205,15 @@ function airportField(id, labelText, code) {
   });
   input.addEventListener('blur', close);
 
-  // An airport counts if it was chosen from the list, or typed as a three-letter IATA code. The code is checked
-  // for format only, because the suggestion list is limited development data, not every airport.
+  // An airport counts if it was chosen from the list, or typed as a three-letter IATA code. The code is checked for
+  // format here; the search and the booking services decide whether it is a commercial airport.
   const read = () => {
     if (input.dataset.iata) return input.dataset.iata;
     const typed = input.value.trim().toUpperCase();
     return /^[A-Z]{3}$/.test(typed) ? typed : '';
   };
 
-  const help = el('p', { id: helpId, class: 'help', text: 'Suggestions come from limited development data, not a full airport list. You can search by city, airport name, code or country, or type any valid three-letter IATA airport code.' });
+  const help = el('p', { id: helpId, class: 'help', text: 'Search by city, airport name, country or three-letter code. Only scheduled commercial airports are listed.' });
   const error = el('p', { id: `${id}-error`, class: 'field-error', hidden: true });
   return {
     input,
@@ -178,6 +226,7 @@ function airportField(id, labelText, code) {
       el('label', { for: id, text: labelText }),
       el('div', { class: 'combo' }, [input, list]),
       help,
+      status,
       error,
     ]),
   };
@@ -630,6 +679,10 @@ function supportBlock() {
 }
 
 export function viewHome() {
+  // Labels for the popular destinations arrive from the catalogue after the page is drawn. Refresh their text when they do.
+  loadAirportLabels(POPULAR_DESTINATIONS).then(() => {
+    for (const link of document.querySelectorAll('a.destination[data-iata]')) link.textContent = airportLabel(link.dataset.iata);
+  });
   const today = todayInLagos();
   const form = buildSearchForm(inputFromParams({ from: 'LOS', trip: 'one_way' }), { today, compact: true });
   return el('div', { class: 'home' }, [
@@ -655,7 +708,7 @@ export function viewHome() {
     el('section', { class: 'destinations', 'aria-labelledby': 'destinations-title' }, [
       el('h2', { id: 'destinations-title', text: 'Popular destinations from Lagos' }),
       el('ul', { class: 'destination-list' }, POPULAR_DESTINATIONS.map((code) => el('li', {}, [
-        el('a', { class: 'destination', href: `#/search?trip=one_way&from=LOS&to=${code}`, text: `${airportLabel(code)}` }),
+        el('a', { class: 'destination', 'data-iata': code, href: `#/search?trip=one_way&from=LOS&to=${code}`, text: airportLabel(code) }),
       ]))),
       el('p', { class: 'help', text: 'Choose a destination to start a search. Dates are still needed before any flights are shown.' }),
     ]),

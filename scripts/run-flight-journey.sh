@@ -45,6 +45,16 @@ wait_for() {
 JWT_SECRET="$(node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))")"
 FIELD_KEY="$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")"
 
+# The full airport catalogue. The importer checks the file's SHA-256 against the pinned production checksum, validates
+# every row and publishes in one transaction. A failed import stops the run before any service starts.
+AIRPORTS_CSV="${AIRPORTS_CSV:-/mnt/user-data/attachments/19cb407e-d382-5353-804d-5930a0c13fa5/2d373f05-airports.csv}"
+if [[ ! -r "${AIRPORTS_CSV}" ]]; then
+  echo "run-flight-journey: the airport file is not readable at ${AIRPORTS_CSV}. Set AIRPORTS_CSV." >&2
+  exit 1
+fi
+echo "run-flight-journey: publishing the airport catalogue into ${API_DB}"
+PGDATABASE="${API_DB}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/import-airports.mjs" --csv "${AIRPORTS_CSV}"
+
 echo "run-flight-journey: starting search service on ${SEARCH_PORT}"
 env GO_ENVIRONMENT=development PORT="${SEARCH_PORT}" SEARCH_SUPPLIER=fixture \
   SEARCH_ALLOWED_ORIGINS="${ORIGIN}" SEARCH_ALLOW_LOCAL_ORIGINS=true SEARCH_HTTPS=false \
@@ -75,6 +85,9 @@ wait_for "${ORIGIN}/index.html" "web app"
 
 GO_WEB_URL="${ORIGIN}" GO_API_URL="http://localhost:${API_PORT}" \
   node "${ROOT}/scripts/browser-flight-journey.mjs"
+
+GO_WEB_URL="${ORIGIN}" GO_API_URL="http://localhost:${API_PORT}" \
+  node "${ROOT}/scripts/browser-airport-journey.mjs"
 
 GO_WEB_URL="${ORIGIN}" GO_API_URL="http://localhost:${API_PORT}" \
   node "${ROOT}/scripts/browser-hotel-journey.mjs"

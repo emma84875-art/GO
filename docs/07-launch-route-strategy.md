@@ -86,13 +86,11 @@ Architecture supports any origin-destination pair with a supplier connection. Ex
 4. Confirm passenger document requirements for destination countries (visas and passport validity are not checked by us, but customers must be told).
 5. Legal review of the route-specific terms.
 
-## Launch blocker: airport dataset
+## Airport dataset
 
-**Before production launch, a complete, verified global airport dataset must be integrated.** Until then, airport suggestions come from a 10-airport development fixture (`packages/flights/src/airports.ts`). Validation accepts any well-formed three-letter IATA code so that real airports are not refused, but a code outside the fixture has no name, city or time zone from our own data, and the supplier is the only source for it.
+The global airport dataset is integrated for customer flight search: OurAirports `airports.csv` (public domain), pinned by SHA-256, validated, staged and published in one transaction. Commercial destinations are IATA-coded large, medium or small airports with scheduled service (4,009 of 86,476 records). See `docs/32-airport-catalogue.md` for the source, the rules, the limits and the tests.
 
-- Candidate source: OurAirports (`ourairports.com/data`), which states its data is public domain with optional attribution. Its `airports.csv` has not yet been downloaded or checked for IATA codes. Verify the file, its IATA column and its terms before integration.
-- Alternatives that need a licence decision: OAG or Cirium (paid, not purchased).
-- Integration is a separate task. It must keep test fixtures out of production data and must not change the supplier adapter architecture.
+Still open before launch: confirm the OurAirports licence on its live site (the build environment could not reach it), and decide how the catalogue is refreshed from the nightly file.
 
 ## Decision needed
 

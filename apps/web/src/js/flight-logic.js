@@ -3,7 +3,6 @@
 // is unit tested directly.
 
 import { validateSearch, CABIN_CLASSES, CABIN_LABELS } from '../vendor/packages/flights/src/search.js';
-import { findAirport } from '../vendor/packages/flights/src/airports.js';
 
 export { CABIN_CLASSES, CABIN_LABELS };
 
@@ -137,10 +136,7 @@ export function searchHash(params, changes = {}) {
   return `#/search?${next.toString()}`;
 }
 
-export function airportLabel(iata) {
-  const airport = findAirport(iata);
-  return airport ? `${airport.city} (${airport.iata})` : iata;
-}
+export { airportLabel } from './airports.js';
 
 export function hasDates(params) {
   if (params.trip === 'multi_city') return Boolean(params.legs);

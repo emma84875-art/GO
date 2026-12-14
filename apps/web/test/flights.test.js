@@ -1,10 +1,11 @@
-import { test, describe } from 'node:test';
+import { test, describe, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { validateSearch as sourceValidateSearch } from '../../../packages/flights/src/search.ts';
 import { ROOT } from '../../../scripts/build-web.mjs';
+import { airportLabel, rememberAirports } from '../src/js/airports.js';
 import {
   inputFromParams,
   optionsFromParams,
@@ -261,6 +262,19 @@ describe('search client', () => {
 });
 
 describe('result rules', () => {
+  // Labels come from the catalogue the API returns. These records are shaped like that response.
+  before(() => {
+    rememberAirports([
+      { iata: 'ACC', name: 'Kotoka International Airport', municipality: 'Accra', country: { code: 'GH', name: 'Ghana' } },
+      { iata: 'LHR', name: 'London Heathrow Airport', municipality: 'London', country: { code: 'GB', name: 'United Kingdom' } },
+    ]);
+  });
+
+  test('a code the page has not been given is shown as the code, never as an invented city', () => {
+    assert.equal(airportLabel('ZZZ'), 'ZZZ');
+    assert.equal(airportLabel('ACC'), 'Accra (ACC)');
+  });
+
   test('stops name the connection airports', () => {
     assert.deepEqual(stopsInfo(NONSTOP.segments), { count: 0, text: 'Nonstop' });
     assert.equal(stopsInfo(ONE_STOP.segments).text, '1 stop in Accra (ACC)');

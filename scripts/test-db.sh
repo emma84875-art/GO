@@ -31,6 +31,10 @@ CAR_MIGRATION="20261217000300_car_rentals.sql"
 CAR_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000300_car_rentals.down.sql"
 CAR_TIME_MIGRATION="20261217000400_car_rental_local_times.sql"
 CAR_TIME_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000400_car_rental_local_times.down.sql"
+AIRPORT_MIGRATION="20261217000500_airport_catalogue.sql"
+AIRPORT_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000500_airport_catalogue.down.sql"
+AIRPORT_SAMPLE="${ROOT}/packages/airports/test/fixtures/airports-sample.csv"
+AIRPORT_SECOND="${ROOT}/packages/airports/test/fixtures/airports-second.csv"
 
 for name in "${TEST_DB}" "${ROUNDTRIP_DB}"; do
   if [[ "${name}" != *test* ]]; then
@@ -50,6 +54,14 @@ build_database() {
     echo "Applying $(basename "${migration}") to ${name}"
     "${PSQL[@]}" -d "${name}" -f "${migration}"
   done
+}
+
+# Publishes the airport sample (real OurAirports rows) into a database through the importer. The importer runs the same
+# staging and publication transaction the production import uses.
+import_airport_sample() {
+  local name="$1"
+  PGDATABASE="${name}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/import-airports.mjs" \
+    --csv "${AIRPORT_SAMPLE}" --accept-other-file > /dev/null
 }
 
 # 1. Generated migrations match their sources, then the full build, the RLS and constraint checks, the Phase 19.1
@@ -197,6 +209,30 @@ fi
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_rentals.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_local_times.sql"
 
+# 2b. Airport catalogue: rolled back on a fresh schema (nothing published yet), checked as gone, re-applied, the real
+#     source sample imported through the importer, its checks run, and a published catalogue must refuse rollback.
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${AIRPORT_ROLLBACK}"
+airport_objects="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('airports', 'airport_staging', 'airport_dataset_versions', 'airport_catalogue_pointer')")"
+if [[ "${airport_objects}" != "0" ]]; then
+  echo "Rollback check failed: expected the airport tables to be gone, found ${airport_objects}." >&2
+  exit 1
+fi
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${AIRPORT_MIGRATION}"
+import_airport_sample "${ROUNDTRIP_DB}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/airport_catalogue.sql"
+if "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${AIRPORT_ROLLBACK}" > /dev/null 2>&1; then
+  echo "Rollback check failed: a published airport catalogue was rolled back." >&2
+  exit 1
+fi
+# A second file replaces the first: the old version is retired and its airport rows are removed.
+PGDATABASE="${ROUNDTRIP_DB}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/import-airports.mjs" \
+  --csv "${AIRPORT_SECOND}" --accept-other-file > /dev/null
+retire_check="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select (select count(*) from public.airport_dataset_versions where status = 'published') || ',' || (select count(*) from public.airport_dataset_versions where status = 'retired') || ',' || (select count(*) from public.airports) || ',' || (select count(*) from public.airport_staging)")"
+if [[ "${retire_check}" != "1,1,1,0" ]]; then
+  echo "Publication check failed: expected one published, one retired, one airport row and no staging rows, found ${retire_check}." >&2
+  exit 1
+fi
+
 # 3. Concurrency: parallel sessions against their own disposable database.
 LEDGER_DB="${LEDGER_DB:-booking_ledger_concurrency_test}" bash "${ROOT}/scripts/test-ledger-concurrency.sh"
 HOLD_DB="${HOLD_DB:-booking_hold_concurrency_test}" bash "${ROOT}/scripts/test-hold-expiry-concurrency.sh"
@@ -212,8 +248,10 @@ LEDGER_INTEGRATION=1 PGDATABASE="${TEST_DB}" node --disable-warning=Experimental
 # 5. Milestone 2 and 3 API integration: the HTTP API against its own disposable database, built from every migration.
 API_DB="${API_DB:-booking_api_test}"
 build_database "${API_DB}"
+import_airport_sample "${API_DB}"
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/api.integration.test.ts"
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/hotel.integration.test.ts"
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/car-rental.integration.test.ts"
+API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/airport.integration.test.ts"
 
 echo "Database checks passed."
