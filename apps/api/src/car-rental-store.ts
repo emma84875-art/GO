@@ -46,6 +46,8 @@ export interface CarQuoteRow {
     modelId: string;
     vehicleClass: string;
     pickupAtUtc: string;
+    pickupTimeZone: string;
+    returnTimeZone: string;
     returnAtUtc: string;
     billableDays: number;
     includeFullCover: boolean;
@@ -77,6 +79,8 @@ export interface CarTripRow {
     modelName: string;
     vehicleClass: string;
     pickupAtUtc: string;
+    pickupTimeZone: string;
+    returnTimeZone: string;
     returnAtUtc: string;
     billableDays: number;
     includeFullCover: boolean;

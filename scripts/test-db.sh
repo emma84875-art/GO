@@ -29,6 +29,8 @@ HOTEL_MIGRATION="20261217000200_hotel_bookings.sql"
 HOTEL_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000200_hotel_bookings.down.sql"
 CAR_MIGRATION="20261217000300_car_rentals.sql"
 CAR_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000300_car_rentals.down.sql"
+CAR_TIME_MIGRATION="20261217000400_car_rental_local_times.sql"
+CAR_TIME_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000400_car_rental_local_times.down.sql"
 
 for name in "${TEST_DB}" "${ROUNDTRIP_DB}"; do
   if [[ "${name}" != *test* ]]; then
@@ -74,6 +76,8 @@ build_database "${TEST_DB}"
 build_database "${ROUNDTRIP_DB}"
 # Milestone 4 car rentals are the newest migration. They are rolled back first, checked, re-applied with their database
 # checks, then rolled back again. Their rollback refuses while any car row exists, so it can only run on this fresh database.
+# The branch-local time migration sits on top of the car migration, so it is rolled back first.
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CAR_TIME_ROLLBACK}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CAR_ROLLBACK}"
 car_objects="$("${PSQL[@]}" -d "${ROUNDTRIP_DB}" -At -c "select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('car_rental_providers', 'car_rental_policies', 'car_locations', 'car_models', 'car_model_prices', 'car_fleet', 'car_quotes', 'car_reservations', 'car_booking_drivers');")"
 if [[ "${car_objects}" != "0" ]]; then
@@ -81,7 +85,10 @@ if [[ "${car_objects}" != "0" ]]; then
   exit 1
 fi
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_TIME_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_rentals.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_local_times.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CAR_TIME_ROLLBACK}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CAR_ROLLBACK}"
 
 # Milestone 3 hotel bookings depend on holds and on the product-neutral idempotency records, so they roll back first.
@@ -186,7 +193,9 @@ fi
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/hotel_bookings.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_MIGRATION}"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_TIME_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_rentals.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_local_times.sql"
 
 # 3. Concurrency: parallel sessions against their own disposable database.
 LEDGER_DB="${LEDGER_DB:-booking_ledger_concurrency_test}" bash "${ROOT}/scripts/test-ledger-concurrency.sh"

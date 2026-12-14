@@ -54,7 +54,8 @@ const FORBIDDEN = [/live (rate|rates|availability|inventory)s?/i, /booking confi
 
 async function journey(browser, label, viewport) {
   console.log(`\n== ${label} (${viewport.width}x${viewport.height}) ==`);
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 2 });
+  // The viewer is in New York, so any clock shown in the viewer's own zone or in UTC would be visibly wrong.
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 2, timezoneId: 'America/New_York' });
   const page = await context.newPage();
   const apiCalls = [];
   const bodies = [];
@@ -160,6 +161,8 @@ async function journey(browser, label, viewport) {
   check(quote?.quote?.status === 'held', `${label}: the API returned a held car quote`);
   const review = await page.locator('#app').innerText();
   check(review.includes('Total') && review.includes('Held for 15 minutes'), `${label}: review shows the total and the 15-minute hold`);
+  check(review.includes('10:00 local branch time'), `${label}: review shows the pickup in the branch's local time (10:00 at Lagos)`);
+  check(review.includes('Hold ends at') && review.includes('local branch time at the pickup branch'), `${label}: review shows the hold end in branch time`);
   check(review.includes('Nothing is paid'), `${label}: review says nothing is paid`);
   check(!review.includes(LICENCE_NUMBER) && !review.includes(LEAD.dob), `${label}: review does not repeat the licence number or date of birth`);
   await forbiddenIn('review');
@@ -176,6 +179,8 @@ async function journey(browser, label, viewport) {
   check(shownId === booking?.booking?.id, `${label}: the trip page shows the booking id the API returned`);
   await page.locator('.car-trip').waitFor({ timeout: 30000 });
   const trip = await page.locator('#app').innerText();
+  check(trip.includes('Pickup') && trip.includes('10:00 local branch time'), `${label}: car trip shows the pickup in the branch's local time`);
+  check(!/\b09:00\b/.test(trip), `${label}: car trip shows no UTC clock time for a 10:00 Lagos pickup`);
   check(trip.includes('No payment has been taken'), `${label}: car trip says no payment was taken`);
   check(trip.includes('not confirmed by a rental provider'), `${label}: car trip says the provider has not confirmed`);
   check(trip.includes('development fixture') || trip.includes('Development fixture'), `${label}: car trip is labelled as a development fixture`);

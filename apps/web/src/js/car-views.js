@@ -11,6 +11,7 @@ import config from '../config.js';
 import { el } from './dom.js';
 import { api } from './api.js';
 import { ApiError } from './api-client.js';
+import { branchTimeText, calendarDate, holdEndsText } from './car-time.js';
 import { formatMoney } from '../vendor/packages/core/src/money.js';
 import {
   accessToken,
@@ -58,10 +59,6 @@ function money(amountMinor, currency) {
 
 function dateLabel(iso) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-}
-
-function timeLabel(iso) {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 }
 
 function todayInLagos() {
@@ -557,10 +554,10 @@ function quoteNode(quote, sel, onBook) {
   return el('div', { class: 'card car-quote' }, [
     el('p', { class: 'flag', text: 'Held for 15 minutes · development fixture' }),
     el('h2', { text: rental.modelName }),
-    el('p', { class: 'help', text: `${rental.pickupLocation} (${dateLabel(sel.search.pickupDate)} ${timeLabel(rental.pickupAtUtc)}) to ${rental.returnLocation} (${dateLabel(sel.search.returnDate)} ${timeLabel(rental.returnAtUtc)})` }),
+    el('p', { class: 'help', text: `${rental.pickupLocation}: ${branchTimeText(rental.pickupLocal)}. Return to ${rental.returnLocation}: ${branchTimeText(rental.returnLocal)}.` }),
     breakdownNode(quote.breakdown, quote.currency),
     el('p', {}, [el('strong', { text: `Total ${money(quote.amountMinor, quote.currency)}` })]),
-    el('p', { class: 'help', text: `Hold ends at ${timeLabel(quote.expiresAtUtc)}. Nothing is paid now. The vehicle is not confirmed by a rental provider.` }),
+    el('p', { class: 'help', text: `Hold ends at ${holdEndsText(quote.holdEndsLocal)}. Nothing is paid now. The vehicle is not confirmed by a rental provider.` }),
     el('div', { class: 'actions' }, [
       el('button', { type: 'button', class: 'primary', text: 'Hold this vehicle', onclick: onBook }),
       link(carHash('car-rentals/driver', {}), 'Change drivers'),
@@ -653,7 +650,7 @@ export function carTripCard(trip) {
     el('p', { class: 'flag', text: 'Car rental · development fixture' }),
     el('h2', {}, [link(`#/trip?id=${encodeURIComponent(trip.id)}`, `${trip.rental.modelName ?? 'Vehicle'} from ${place}`)]),
     el('p', { text: TRIP_HEADINGS[trip.status] ?? 'Status not available in this build' }),
-    el('p', { class: 'help', text: `${dateLabel(trip.rental.pickupAtUtc.slice(0, 10))} to ${dateLabel(trip.rental.returnAtUtc.slice(0, 10))} · ${trip.driverCount} ${trip.driverCount === 1 ? 'driver' : 'drivers'}` }),
+    el('p', { class: 'help', text: `${calendarDate(trip.rental.pickupLocal.date)} to ${calendarDate(trip.rental.returnLocal.date)} · ${trip.driverCount} ${trip.driverCount === 1 ? 'driver' : 'drivers'}` }),
   ]);
 }
 
@@ -690,7 +687,7 @@ export function carTripNode(trip) {
     el('h2', { text: rental.modelName ?? 'Vehicle' }),
     el('p', { text: TRIP_HEADINGS[trip.status] ?? 'Status not available in this build' }),
     el('p', { class: 'help', text: `${rental.pickupLocation} to ${rental.returnLocation}${rental.oneWay ? ' (one way)' : ''}` }),
-    el('p', { class: 'help', text: `Pickup ${dateLabel(rental.pickupAtUtc.slice(0, 10))} ${timeLabel(rental.pickupAtUtc)} · return ${dateLabel(rental.returnAtUtc.slice(0, 10))} ${timeLabel(rental.returnAtUtc)}` }),
+    el('p', { class: 'help', text: `Pickup ${branchTimeText(rental.pickupLocal)} · return ${branchTimeText(rental.returnLocal)}` }),
   ];
   if (trip.leadDriver) nodes.push(el('p', { text: `Lead renter: ${trip.leadDriver.firstName} ${trip.leadDriver.lastName}` }));
   nodes.push(el('p', { class: 'help', text: `${trip.driverCount} ${trip.driverCount === 1 ? 'driver' : 'drivers'} · ${rental.billableDays} ${rental.billableDays === 1 ? 'day' : 'days'}` }));

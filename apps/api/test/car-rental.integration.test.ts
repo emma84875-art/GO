@@ -200,6 +200,12 @@ describe('GO car rental API against the database', { skip: !enabled && 'set API_
     assert.equal(created.status, 201, created.text);
     assert.equal(created.body.quote.status, 'held');
     assert.equal(created.body.quote.amountMinor, 18_000_000, 'three days, daily rate and full cover');
+    // The quote shows the branch's own clock: the request asked for 09:00 at Lagos, so it is 09:00 there, whatever UTC says.
+    assert.equal(created.body.quote.rental.pickupLocal.time, '09:00', 'pickup shown in Lagos local time');
+    assert.equal(created.body.quote.rental.pickupLocal.timeZone, 'Africa/Lagos');
+    assert.equal(created.body.quote.rental.pickupLocal.date, body.pickupDate, 'pickup date is the requested branch date');
+    assert.equal(created.body.quote.rental.returnLocal.time, '09:00', 'return shown in Lagos local time');
+    assert.ok(created.body.quote.holdEndsLocal.time.match(/^\d{2}:\d{2}$/), 'hold end shown as a branch clock time');
     assert.equal(created.body.quote.expiresAtUtc !== null, true);
     assert.equal(created.text.includes(DRIVER_NAME), false, 'the quote must not show the driver name');
     assert.equal(created.text.includes(LICENCE), false, 'the quote must not show the licence number');

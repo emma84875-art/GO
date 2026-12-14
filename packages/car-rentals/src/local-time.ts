@@ -27,15 +27,35 @@ export function localDateTime(instantIso: string, timeZone: string): LocalDateTi
   return { date: `${value('year')}-${value('month')}-${value('day')}`, time: `${value('hour')}:${value('minute')}` };
 }
 
-// The real instant (ISO, UTC) for a local date and time at `timeZone`. One correction pass is enough for the fixture zones
-// (no transition falls inside a branch's opening hours). Null when a value is not valid.
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The offset of `timeZone` from UTC at an instant, in milliseconds (local wall clock minus UTC). Null when a value is not valid.
+function offsetMs(instantMs: number, timeZone: string): number | null {
+  const local = localDateTime(new Date(instantMs).toISOString(), timeZone);
+  if (local === null) return null;
+  return Date.parse(`${local.date}T${local.time}:00Z`) - instantMs;
+}
+
+// The one real instant (ISO, UTC) at which the branch's clock shows `date` and `time`. Null when the time does not exist
+// (a spring clock change skips it) or occurs twice (an autumn clock change repeats it), or when a value is not valid.
+// This follows the same rule as car_local_instant in the database, so the API and the database never disagree.
 export function instantOf(date: string, time: string, timeZone: string): string | null {
   const [y, mo, d] = date.split('-').map(Number);
   const [h, mi] = time.split(':').map(Number);
   if ([y, mo, d, h, mi].some((value) => Number.isNaN(value))) return null;
-  const naive = Date.UTC(y, mo - 1, d, h, mi);
-  const shown = localDateTime(new Date(naive).toISOString(), timeZone);
-  if (shown === null) return null;
-  const offset = Date.parse(`${shown.date}T${shown.time}:00Z`) - naive;
-  return new Date(naive - offset).toISOString();
+  // Date.UTC rolls an impossible date over (13 January is not a month), so the calendar fields are checked as written.
+  if (mo < 1 || mo > 12 || h > 23 || mi > 59) return null;
+  const wallMs = Date.UTC(y, mo - 1, d, h, mi);
+  if (new Date(wallMs).getUTCDate() !== d) return null;
+  // Only the offsets in force a day either side of the wall clock time can apply to it.
+  const found = new Set<number>();
+  for (const shift of [-DAY_MS, DAY_MS]) {
+    const offset = offsetMs(wallMs + shift, timeZone);
+    if (offset === null) return null;
+    const candidate = wallMs - offset;
+    const shown = localDateTime(new Date(candidate).toISOString(), timeZone);
+    if (shown !== null && Date.parse(`${shown.date}T${shown.time}:00Z`) === wallMs) found.add(candidate);
+  }
+  if (found.size !== 1) return null;
+  return new Date([...found][0]).toISOString();
 }

@@ -167,6 +167,13 @@ function filtersFromQuery(query: URLSearchParams): { ok: true; filters: Paramete
   return { ok: true, filters, sort: sort as CarSort };
 }
 
+// The branch-local time of an instant, in the branch's own IANA zone. The API sends this, so the browser never converts
+// a time and never depends on the viewer's own zone.
+function branchLocal(instantIso: string, timeZone: string): { date: string; time: string; timeZone: string } | null {
+  const local = localDateTime(instantIso, timeZone);
+  return local === null ? null : { ...local, timeZone };
+}
+
 export function carQuoteView(row: CarQuoteRow, nowIso: string, names: { pickup: string; returnLocation: string; model: string }): Record<string, unknown> {
   const expired = row.status === 'expired' || (row.status === 'held' && Date.parse(row.expiresAtUtc) <= Date.parse(nowIso));
   return {
@@ -177,7 +184,15 @@ export function carQuoteView(row: CarQuoteRow, nowIso: string, names: { pickup: 
     currency: row.currency,
     amountMinor: row.amountMinor,
     breakdown: row.breakdown,
-    rental: { ...row.rental, pickupLocation: names.pickup, returnLocation: names.returnLocation, modelName: names.model },
+    rental: {
+      ...row.rental,
+      pickupLocation: names.pickup,
+      returnLocation: names.returnLocation,
+      modelName: names.model,
+      pickupLocal: branchLocal(row.rental.pickupAtUtc, row.rental.pickupTimeZone),
+      returnLocal: branchLocal(row.rental.returnAtUtc, row.rental.returnTimeZone),
+    },
+    holdEndsLocal: branchLocal(row.expiresAtUtc, row.rental.pickupTimeZone),
     source: CAR_SOURCE,
     bookingId: row.bookingId,
     notes: ['This vehicle is held, not confirmed by a rental provider.', 'No payment has been taken.'],
@@ -194,10 +209,15 @@ export function carTripView(row: CarTripRow, nowIso: string, vault: PassengerVau
     statusReason: lapsed ? 'The vehicle hold ended before payment. Search again for current vehicles.' : row.statusReason,
     quotedAtUtc: row.quotedAtUtc,
     holdExpiresAtUtc: row.holdExpiresAtUtc,
+    holdEndsLocal: row.holdExpiresAtUtc === null ? null : branchLocal(row.holdExpiresAtUtc, row.rental.pickupTimeZone),
     currency: row.currency,
     amountMinor: row.amountMinor,
     createdAtUtc: row.createdAtUtc,
-    rental: row.rental,
+    rental: {
+      ...row.rental,
+      pickupLocal: branchLocal(row.rental.pickupAtUtc, row.rental.pickupTimeZone),
+      returnLocal: branchLocal(row.rental.returnAtUtc, row.rental.returnTimeZone),
+    },
     breakdown: row.breakdown,
     driverCount: row.driverCount,
     isFixture: true,
