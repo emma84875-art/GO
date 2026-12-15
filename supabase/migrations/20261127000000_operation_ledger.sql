@@ -16,7 +16,6 @@
 --   6. Attempts are append-only. Ledger rows are never deleted, and status changes follow the transition table.
 --   7. Time for leases comes from the database clock, not from the caller.
 
-begin;
 
 -- 1. The operation ledger. One row per operation, updated only by the functions below.
 create table public.operation_ledger (
@@ -423,4 +422,3 @@ grant execute on function public.reconcile_operation(uuid, text, text, text, tex
 -- The service role reads the ledger for reconciliation and reporting. It writes only through the functions above.
 grant select on public.operation_ledger, public.operation_attempts to service_role;
 
-commit;

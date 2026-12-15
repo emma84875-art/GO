@@ -33,6 +33,7 @@ CAR_TIME_MIGRATION="20261217000400_car_rental_local_times.sql"
 CAR_TIME_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000400_car_rental_local_times.down.sql"
 AIRPORT_MIGRATION="20261217000500_airport_catalogue.sql"
 AIRPORT_ROLLBACK="${ROOT}/supabase/rollbacks/20261217000500_airport_catalogue.down.sql"
+AIRPORT_PERMISSIONS_MIGRATION="20261217000600_airport_catalogue_permissions.sql"
 AIRPORT_SAMPLE="${ROOT}/packages/airports/test/fixtures/airports-sample.csv"
 AIRPORT_SECOND="${ROOT}/packages/airports/test/fixtures/airports-second.csv"
 
@@ -44,6 +45,9 @@ for name in "${TEST_DB}" "${ROUNDTRIP_DB}"; do
 done
 
 PSQL=(psql -v ON_ERROR_STOP=1 -q)
+# Migration files hold no transaction control. Each one runs in a single transaction (-1), exactly as scripts/migrate.mjs
+# runs it, so a failure here and a failure in production leave the same database behind.
+MIGRATE_PSQL=("${PSQL[@]}" -1)
 
 # Creates a fresh database with the shim and every migration applied, in filename order.
 build_database() {
@@ -52,7 +56,7 @@ build_database() {
   "${PSQL[@]}" -d "${name}" -f "${ROOT}/supabase/tests/00_supabase_shim.sql"
   for migration in "${ROOT}"/supabase/migrations/*.sql; do
     echo "Applying $(basename "${migration}") to ${name}"
-    "${PSQL[@]}" -d "${name}" -f "${migration}"
+    "${MIGRATE_PSQL[@]}" -d "${name}" -f "${migration}"
   done
 }
 
@@ -96,8 +100,8 @@ if [[ "${car_objects}" != "0" ]]; then
   echo "Rollback check failed: expected the car rental tables to be gone, found ${car_objects}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_MIGRATION}"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_TIME_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_TIME_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_rentals.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_local_times.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CAR_TIME_ROLLBACK}"
@@ -113,7 +117,7 @@ if [[ "${hotel_objects}" != "0" ]]; then
   echo "Rollback check failed: expected the hotel tables to be gone, found ${hotel_objects}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/hotel_bookings.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${HOTEL_ROLLBACK}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${IDEMPOTENCY_ROLLBACK}"
@@ -122,7 +126,7 @@ if [[ "${idempotency_objects}" != "0" ]]; then
   echo "Rollback check failed: expected the idempotency records table to be gone, found ${idempotency_objects}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${IDEMPOTENCY_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${IDEMPOTENCY_MIGRATION}"
 
 # Milestone 2 flight cancellation is the newest migration, then flight bookings, then Milestone 1 holds. Each rollback must
 # refuse when it holds data.
@@ -133,9 +137,9 @@ if [[ "${flight_objects}" != "0" ]]; then
   echo "Rollback check failed: expected the flight tables to be gone, found ${flight_objects}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FLIGHT_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FLIGHT_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/flight_bookings.sql"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CANCEL_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CANCEL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/flight_booking_cancel.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${CANCEL_ROLLBACK}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${FLIGHT_ROLLBACK}"
@@ -145,7 +149,7 @@ if [[ "${holds_objects}" != "0" ]]; then
   echo "Rollback check failed: expected application_holds to be gone, found ${holds_objects}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOLDS_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOLDS_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/application_holds.sql"
 
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${FULFIL_ROLLBACK}"
@@ -154,7 +158,7 @@ if [[ "${fulfil_functions}" != "0" ]]; then
   echo "Rollback check failed: expected the 19.3 functions to be gone, found ${fulfil_functions}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FULFIL_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FULFIL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/fulfilment_authority.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${FULFIL_ROLLBACK}"
 
@@ -170,8 +174,8 @@ if [[ "${authority_functions}" != "0" ]]; then
   echo "Rollback check failed: expected the payment authority functions to be gone, found ${authority_functions}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${AUTHORITY_MIGRATION}"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${GUARDS_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${AUTHORITY_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${GUARDS_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/payment_authority.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/payment_guards.sql"
 
@@ -181,7 +185,7 @@ if [[ "${ledger_tables}" != "0" ]]; then
   echo "Rollback check failed: expected the ledger tables to be gone, found ${ledger_tables}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${LEDGER_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${LEDGER_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/operation_ledger.sql"
 
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${LEDGER_ROLLBACK}"
@@ -191,21 +195,21 @@ if [[ "${legacy_columns}" != "2" ]]; then
   echo "Rollback check failed: expected 2 legacy booking columns, found ${legacy_columns}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${LIFECYCLE_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${LIFECYCLE_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/booking_lifecycle.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/payment_guards.sql"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${LEDGER_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${LEDGER_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/operation_ledger.sql"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FULFIL_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FULFIL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/fulfilment_authority.sql"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FLIGHT_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${FLIGHT_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/flight_bookings.sql"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CANCEL_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CANCEL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/flight_booking_cancel.sql"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${HOTEL_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/hotel_bookings.sql"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_MIGRATION}"
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_TIME_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${CAR_TIME_MIGRATION}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_rentals.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/car_local_times.sql"
 
@@ -217,9 +221,11 @@ if [[ "${airport_objects}" != "0" ]]; then
   echo "Rollback check failed: expected the airport tables to be gone, found ${airport_objects}." >&2
   exit 1
 fi
-"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${AIRPORT_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${AIRPORT_MIGRATION}"
+"${MIGRATE_PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/migrations/${AIRPORT_PERMISSIONS_MIGRATION}"
 import_airport_sample "${ROUNDTRIP_DB}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/airport_catalogue.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/airport_permissions.sql"
 if "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${AIRPORT_ROLLBACK}" > /dev/null 2>&1; then
   echo "Rollback check failed: a published airport catalogue was rolled back." >&2
   exit 1
@@ -254,27 +260,8 @@ API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarn
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/car-rental.integration.test.ts"
 API_INTEGRATION=1 PGDATABASE="${API_DB}" node --disable-warning=ExperimentalWarning --test "${ROOT}/apps/api/test/airport.integration.test.ts"
 
-# 6. Production migration runner: a fresh database gets the test shim (Supabase provides auth in production), then every
-#    migration once. A second run must apply nothing, and the record count must equal the number of migration files.
-MIGRATE_DB="${MIGRATE_DB:-booking_migrate_test}"
-if [[ "${MIGRATE_DB}" != *test* ]]; then
-  echo "Refusing to run: database name must contain the word 'test' (got '${MIGRATE_DB}')." >&2
-  exit 1
-fi
-"${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS ${MIGRATE_DB};" -c "CREATE DATABASE ${MIGRATE_DB};"
-"${PSQL[@]}" -d "${MIGRATE_DB}" -f "${ROOT}/supabase/tests/00_supabase_shim.sql"
-PGDATABASE="${MIGRATE_DB}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/migrate.mjs" > /dev/null
-second="$(PGDATABASE="${MIGRATE_DB}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/migrate.mjs")"
-if [[ "${second}" != *'"applied":[]'* ]]; then
-  echo "Migration runner check failed: the second run applied migrations: ${second}" >&2
-  exit 1
-fi
-files="$(find "${ROOT}/supabase/migrations" -name '*.sql' | wc -l | tr -d ' ')"
-records="$("${PSQL[@]}" -d "${MIGRATE_DB}" -At -c "select count(*) from public.go_schema_migrations")"
-if [[ "${files}" != "${records}" ]]; then
-  echo "Migration runner check failed: ${records} records for ${files} files." >&2
-  exit 1
-fi
-echo "Migration runner: ${records} migrations applied once; the second run applied none."
+# 6. Migration runner: the explicit baseline, the read-only check, transactional apply, checksum refusal, concurrency, and
+#    the reconciliation of a database that already holds the first six migrations (scripts/migrate.test.mjs).
+MIGRATE_TEST_PREFIX="${MIGRATE_TEST_PREFIX:-booking_migrate}" node --experimental-strip-types --disable-warning=ExperimentalWarning --test "${ROOT}/scripts/migrate.test.mjs"
 
 echo "Database checks passed."

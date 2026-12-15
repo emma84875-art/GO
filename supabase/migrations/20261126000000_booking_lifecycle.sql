@@ -12,7 +12,6 @@
 --   4. The rollback in supabase/rollbacks refuses to run if it would lose information.
 --   5. Partner remittance never gates a booking. Confirmation needs ticket verification and customer capture only.
 
-begin;
 
 -- 0. Guard: refuse any legacy booking that does not map unambiguously.
 do $$
@@ -1277,4 +1276,3 @@ revoke execute on function public.remittance_transition_allowed(text, text) from
 revoke execute on function public.booking_all_tickets_verified(uuid) from public, anon, authenticated;
 revoke execute on function public.booking_stage(text) from public, anon;
 
-commit;

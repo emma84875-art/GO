@@ -14,3 +14,6 @@ coverage/
 
 # Local logs from scripts/run-flight-journey.sh
 .journey-logs/
+
+# Scratch folders created by scripts/migrate.test.mjs; removed by the test, never committed.
+.migrate-test-*/

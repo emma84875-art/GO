@@ -42,8 +42,10 @@ Requirements:
 1. Auth enabled. The API verifies Supabase Auth tokens with HS256. Confirm the project still signs tokens with the legacy JWT secret. If the project has moved to asymmetric signing keys, HS256 verification fails and the API needs changing first.
 2. Database connection: use the session pooler (IPv4), not the direct connection, because Render's free plan has no IPv6 route. Port `5432`. Username `postgres.<project-ref>`. SSL required.
 3. Schema state before the first API start:
-   - On an empty project, the API's start command applies all 19 migrations in order.
-   - If the schema was already built from these files by hand, check it first, then record the migrations without running them: `PGDATABASE=postgres node --experimental-strip-types scripts/migrate.mjs --baseline`. Do not baseline a schema you have not checked. The runner refuses an edited applied migration.
+   - On an empty project, the API's start command applies all 20 migrations in order.
+   - `go-dev-free` already holds six of these migrations' objects, and its Supabase history has six rows. Run the read-only check first: `node --experimental-strip-types scripts/migrate.mjs --check`. It prints the ledger state, the recorded migrations and the pending ones, and changes nothing.
+   - Record the six verified migrations explicitly, and only those: `node --experimental-strip-types scripts/migrate.mjs --baseline=20261112000000_initial_schema.sql,20261119000000_phase14_security.sql,20261119120000_function_hardening.sql,20261122000000_auth_roles_and_mfa.sql,20261122130000_trigger_privileges.sql,20261122150000_super_admin_mfa_reset.sql` (one argument, comma-separated, no spaces). The runner checks each name against the evidence in the database and records it in one transaction. It refuses any other name, a duplicate, or a name whose objects are missing. Do not run `--baseline` with no names, and do not baseline a schema you have not checked. The runner refuses an edited applied migration.
+   - Then run the normal apply, which adds the remaining 14 migrations. Each migration runs in one transaction with its ledger record, so a failure leaves neither a partial schema nor a record.
 4. Airport catalogue: the attached OurAirports file is not in the repository (12.8 MB). Import it once, from a workstation that has the file, after the migrations have run:
 
    ```
@@ -101,7 +103,7 @@ Because the sandbox cannot reach Render, the owner must do these in the Render d
 
 ## 5. What was verified locally, and how
 
-- Migration runner (`scripts/migrate.mjs`): applies all 19 migrations on an empty database; a second run applies none; an edited applied migration is refused; a failing migration rolls back completely and leaves no record. Part of `scripts/test-db.sh`.
+- Migration runner (`scripts/migrate.mjs`): applies all 20 migrations on an empty database; a second run applies none; `--check` changes nothing, including when the ledger is absent; `--baseline` accepts only the six verified names; an edited applied migration is refused; a failing migration rolls back completely and leaves no record; a six-migration database reconciles and then receives the rest. `scripts/migrate.test.mjs`, run by `scripts/test-db.sh`.
 - API production start: `GO_ENVIRONMENT=production` with the production start command (migrate, then serve). `/health` returns 200. CORS allows the listed origin and no other. Airport search returns 503 before import and exact results after it.
 - Importer: repeat runs are idempotent, a file with a different checksum is refused, and classifications match the counts in section 2.
 - Web: the production build reads `GO_API_BASE_URL`, adds that origin to the Content Security Policy, refuses an `http://` origin, and treats blank variables as unset.

@@ -13,7 +13,6 @@
 --   4. Only the service role may execute these functions. Signed-in users and anonymous callers cannot.
 --   5. Nothing here changes a payment status. Status changes stay with the 19.1 guard and its two functions.
 
-begin;
 
 -- 1. Write-ahead start. Returns the payment id. The provider reference is a placeholder until the provider answers,
 --    so it cannot collide with a real provider reference.
@@ -132,4 +131,3 @@ grant execute on function public.app_payment_bind_reference(uuid, text) to servi
 grant execute on function public.app_payment_load(uuid) to service_role;
 grant execute on function public.app_payment_find_by_reference(text) to service_role;
 
-commit;

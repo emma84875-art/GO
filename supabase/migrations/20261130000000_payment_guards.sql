@@ -12,7 +12,6 @@
 -- Safety: this migration only adds rules. Existing rows must already satisfy the index. If they do not, the migration
 -- fails and changes nothing.
 
-begin;
 
 -- 1. The live index, matching LIVE_STATUSES exactly.
 drop index if exists public.payments_one_live_per_booking;
@@ -155,4 +154,3 @@ revoke execute on function public.guard_booking_price() from public, anon, authe
 revoke execute on function public.guard_payment_delete() from public, anon, authenticated;
 revoke execute on function public.guard_booking_delete() from public, anon, authenticated;
 
-commit;
