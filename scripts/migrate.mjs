@@ -78,7 +78,8 @@ function runPsql(argv, input) {
       input, encoding: 'utf8', maxBuffer: 1024 * 1024 * 64, stdio: ['pipe', 'pipe', 'pipe'],
     });
   } catch (error) {
-    throw Object.assign(new Error('database call failed'), { stderr: String(error.stderr ?? '') });
+    const stderr = String(error.stderr ?? '');
+    throw Object.assign(new Error('database call failed'), { stderr, code: error.code ?? '' });
   }
 }
 
@@ -91,9 +92,13 @@ function writeInTransaction(sql) {
   return runPsql(WRITE_ARGS, sql);
 }
 
+// Keeps the first PostgreSQL or psql error line (ERROR:, FATAL:, or psql's own "error:"). Never prints credentials:
+// psql does not echo the password, and only the message text after the label is kept, truncated to 300 characters.
 function firstError(error) {
-  const line = String(error.stderr ?? '').split('\n').find((text) => text.includes('ERROR:')) ?? '';
-  return (line.slice(Math.max(0, line.indexOf('ERROR:'))) || 'no database message').slice(0, 300);
+  if (error.code === 'ENOENT') return 'psql is not installed in this image';
+  const line = String(error.stderr ?? '').split('\n').find((text) => /(ERROR|FATAL):|psql: error:/.test(text)) ?? '';
+  const match = line.match(/(ERROR|FATAL):.*|error:.*/);
+  return (match ? match[0] : (error.code ? `process error ${error.code}` : 'no database message')).slice(0, 300);
 }
 
 // ---------------------------------------------------------------- arguments
