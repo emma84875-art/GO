@@ -1,0 +1,368 @@
+name: airport-catalogue-import
+
+# Manual run only, from the main branch only. Nothing runs on push, pull request or schedule.
+# No third-party actions are used. Nothing here calls Render, deploys, or touches the static website.
+# The only user-supplied values are the approvals. All data is pinned below and verified by SHA-256.
+on:
+  workflow_dispatch:
+
+# Deny everything by default. Each job grants only what it needs.
+permissions: {}
+
+concurrency:
+  group: airport-catalogue-import
+  cancel-in-progress: false
+
+env:
+  PINNED_RELEASE_TAG: airport-data-v1
+  PINNED_CSV_NAME: airports.csv
+  PINNED_CSV_SHA256: feee91e90bdaf42abd047b2b98f060ab39d647b822a3a0ac9d3af87856b6b5c1
+  PINNED_CSV_BYTES: "12774864"
+  PINNED_TZDATA_NAME: zone.tab
+  PINNED_TZDATA_SHA256: e2e8e31c4e10f44576c79345e76060591dbb3eef6ce14e006afc8a373caa9593
+  PINNED_TZDATA_BYTES: "18809"
+  PUBLIC_API_BASE: https://go-7efd.onrender.com
+
+jobs:
+  # ------------------------------------------------------------------
+  # Stage 0: no secrets, no database, no environment approval.
+  # Fetches the two pinned release assets, verifies them, and runs the importer dry run.
+  # ------------------------------------------------------------------
+  prepare:
+    name: Verify inputs and dry run (no database access)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse anything other than a manual run from main
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_TYPE" = "branch"
+
+      - name: Fetch exactly the commit this run was started from
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/src"
+          git init -q "$src"
+          git -C "$src" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git -C "$src" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "source commit: $GITHUB_SHA"
+
+      - name: Use Node 22 from the runner tool cache
+        run: |
+          set -euo pipefail
+          dir="$(ls -d "$RUNNER_TOOL_CACHE"/node/22.*/x64 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$dir" ] || [ ! -x "$dir/bin/node" ]; then
+            echo "Node 22 was not found in the runner tool cache. Nothing was downloaded or changed." >&2
+            exit 1
+          fi
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          PATH="$dir/bin:$PATH" node --version | grep -q '^v22\.'
+
+      - name: Download both release assets and verify their size and SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/inputs"
+          mkdir -p "$dir"
+          gh release download "$PINNED_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$PINNED_CSV_NAME" --pattern "$PINNED_TZDATA_NAME" --dir "$dir" --clobber
+          test "$(stat -c %s "$dir/$PINNED_CSV_NAME")" = "$PINNED_CSV_BYTES"
+          test "$(stat -c %s "$dir/$PINNED_TZDATA_NAME")" = "$PINNED_TZDATA_BYTES"
+          printf '%s  %s\n' "$PINNED_CSV_SHA256" "$dir/$PINNED_CSV_NAME" "$PINNED_TZDATA_SHA256" "$dir/$PINNED_TZDATA_NAME" | sha256sum -c -
+
+      - name: Importer dry run (no database access)
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/inputs"
+          cd "$RUNNER_TEMP/src"
+          node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/import-airports.mjs --csv "$dir/$PINNED_CSV_NAME" --zone-tab "$dir/$PINNED_TZDATA_NAME" --dry-run > "$RUNNER_TEMP/dry-run.json"
+          jq -e --arg sha "$PINNED_CSV_SHA256" --arg tz "$PINNED_TZDATA_SHA256" '.mode == "dry-run" and .pinned == true and .sourceSha256 == $sha and .tzdataSha256 == $tz and .sourceBytes == 12774864 and .stats.records == 86476 and .stats.commercial == 4009' "$RUNNER_TEMP/dry-run.json"
+          jq '{mode, pinned, sourceBytes, stats: {records: .stats.records, commercial: .stats.commercial, iataCoded: .stats.iataCoded, countries: .stats.countries}}' "$RUNNER_TEMP/dry-run.json"
+
+  # ------------------------------------------------------------------
+  # Stage 1: first approval. Read-only database checks. Secrets exist only in the steps that use them.
+  # ------------------------------------------------------------------
+  check:
+    name: Read-only database checks (approval 1 of 2)
+    needs: prepare
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: airport-import
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse anything other than a manual run from main
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_TYPE" = "branch"
+
+      - name: Fetch exactly the commit this run was started from
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/src"
+          git init -q "$src"
+          git -C "$src" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git -C "$src" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "source commit: $GITHUB_SHA"
+
+      - name: Use Node 22 from the runner tool cache
+        run: |
+          set -euo pipefail
+          dir="$(ls -d "$RUNNER_TOOL_CACHE"/node/22.*/x64 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$dir" ] || [ ! -x "$dir/bin/node" ]; then
+            echo "Node 22 was not found in the runner tool cache. Nothing was changed." >&2
+            exit 1
+          fi
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          PATH="$dir/bin:$PATH" node --version | grep -q '^v22\.'
+
+      - name: Ensure the PostgreSQL client is installed (no secrets in this step)
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends postgresql-client
+          fi
+          psql --version
+
+      - name: Download both release assets and verify their size and SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/inputs"
+          mkdir -p "$dir"
+          gh release download "$PINNED_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$PINNED_CSV_NAME" --pattern "$PINNED_TZDATA_NAME" --dir "$dir" --clobber
+          test "$(stat -c %s "$dir/$PINNED_CSV_NAME")" = "$PINNED_CSV_BYTES"
+          test "$(stat -c %s "$dir/$PINNED_TZDATA_NAME")" = "$PINNED_TZDATA_BYTES"
+          printf '%s  %s\n' "$PINNED_CSV_SHA256" "$dir/$PINNED_CSV_NAME" "$PINNED_TZDATA_SHA256" "$dir/$PINNED_TZDATA_NAME" | sha256sum -c -
+
+      - name: Confirm the statement timeout is exactly 600000 ms (numeric check)
+        env:
+          PGHOST: ${{ secrets.SUPABASE_POOLER_HOST }}
+          PGPORT: "5432"
+          PGUSER: ${{ secrets.SUPABASE_DB_USER }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          PGOPTIONS: "-c statement_timeout=600000"
+        run: |
+          set -euo pipefail
+          value="$(psql -X -At -v ON_ERROR_STOP=1 -c "select setting::bigint from pg_settings where name = 'statement_timeout'")"
+          test "$value" = "600000"
+          echo "statement_timeout is 600000 ms in this session"
+
+      - name: Migration check (read-only; the runner opens a read-only session and never runs DDL)
+        env:
+          PGHOST: ${{ secrets.SUPABASE_POOLER_HOST }}
+          PGPORT: "5432"
+          PGUSER: ${{ secrets.SUPABASE_DB_USER }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          PGOPTIONS: "-c statement_timeout=600000"
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/src"
+          node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate.mjs --check > "$RUNNER_TEMP/migrate-check.json"
+          jq -e '.mode == "check" and .ledger == "present" and (.recorded | length) == 20 and (.pending | length) == 0' "$RUNNER_TEMP/migrate-check.json"
+          echo "migrations: 20 recorded, 0 pending"
+
+      - name: Catalogue state before publication (read-only transaction)
+        env:
+          PGHOST: ${{ secrets.SUPABASE_POOLER_HOST }}
+          PGPORT: "5432"
+          PGUSER: ${{ secrets.SUPABASE_DB_USER }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          PGOPTIONS: "-c statement_timeout=600000"
+        run: |
+          set -euo pipefail
+          psql -X -q -At -v ON_ERROR_STOP=1 -f - > "$RUNNER_TEMP/state.txt" <<'SQL'
+          set session characteristics as transaction read only;
+          select 'published_versions', count(*)::bigint from public.airport_dataset_versions where status = 'published'
+          union all select 'airports', count(*)::bigint from public.airports
+          union all select 'staging', count(*)::bigint from public.airport_staging;
+          SQL
+          val() { awk -F'|' -v k="$1" 'NF == 2 && $1 == k {print $2}' "$RUNNER_TEMP/state.txt"; }
+          test "$(val staging)" = "0"
+          versions="$(val published_versions)"
+          airports="$(val airports)"
+          case "$versions" in
+            0) test "$airports" = "0"; echo "state: nothing published yet" ;;
+            1) test "$airports" = "86476"; echo "state: one published version with 86476 airports (publish job will confirm it)" ;;
+            *) echo "unexpected published version count: $versions" >&2; exit 1 ;;
+          esac
+
+  # ------------------------------------------------------------------
+  # Stage 2: second approval. The only job that writes. One transaction, inside the existing importer.
+  # ------------------------------------------------------------------
+  publish:
+    name: Publish through airport_publish() (approval 2 of 2)
+    needs: [prepare, check]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: airport-import
+    permissions:
+      contents: read
+    steps:
+      - name: Refuse anything other than a manual run from main
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_TYPE" = "branch"
+
+      - name: Fetch exactly the commit this run was started from
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/src"
+          git init -q "$src"
+          git -C "$src" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git -C "$src" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "source commit: $GITHUB_SHA"
+
+      - name: Use Node 22 from the runner tool cache
+        run: |
+          set -euo pipefail
+          dir="$(ls -d "$RUNNER_TOOL_CACHE"/node/22.*/x64 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$dir" ] || [ ! -x "$dir/bin/node" ]; then
+            echo "Node 22 was not found in the runner tool cache. Nothing was changed." >&2
+            exit 1
+          fi
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          PATH="$dir/bin:$PATH" node --version | grep -q '^v22\.'
+
+      - name: Ensure the PostgreSQL client is installed (no secrets in this step)
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends postgresql-client
+          fi
+          psql --version
+
+      - name: Download both release assets and verify their size and SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/inputs"
+          mkdir -p "$dir"
+          gh release download "$PINNED_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$PINNED_CSV_NAME" --pattern "$PINNED_TZDATA_NAME" --dir "$dir" --clobber
+          test "$(stat -c %s "$dir/$PINNED_CSV_NAME")" = "$PINNED_CSV_BYTES"
+          test "$(stat -c %s "$dir/$PINNED_TZDATA_NAME")" = "$PINNED_TZDATA_BYTES"
+          printf '%s  %s\n' "$PINNED_CSV_SHA256" "$dir/$PINNED_CSV_NAME" "$PINNED_TZDATA_SHA256" "$dir/$PINNED_TZDATA_NAME" | sha256sum -c -
+
+      - name: Confirm the statement timeout is exactly 600000 ms (numeric check)
+        env:
+          PGHOST: ${{ secrets.SUPABASE_POOLER_HOST }}
+          PGPORT: "5432"
+          PGUSER: ${{ secrets.SUPABASE_DB_USER }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          PGOPTIONS: "-c statement_timeout=600000"
+        run: |
+          set -euo pipefail
+          value="$(psql -X -At -v ON_ERROR_STOP=1 -c "select setting::bigint from pg_settings where name = 'statement_timeout'")"
+          test "$value" = "600000"
+          echo "statement_timeout is 600000 ms in this session"
+
+      - name: Publish (the importer runs one transaction; a failure rolls back everything)
+        env:
+          PGHOST: ${{ secrets.SUPABASE_POOLER_HOST }}
+          PGPORT: "5432"
+          PGUSER: ${{ secrets.SUPABASE_DB_USER }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          PGOPTIONS: "-c statement_timeout=600000"
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/inputs"
+          cd "$RUNNER_TEMP/src"
+          node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/import-airports.mjs --csv "$dir/$PINNED_CSV_NAME" --zone-tab "$dir/$PINNED_TZDATA_NAME" > "$RUNNER_TEMP/publish.json"
+          jq -e '.pinned == true and ((.mode == "published" and .changed == true) or (.mode == "already-published" and .changed == false))' "$RUNNER_TEMP/publish.json"
+          jq '{mode, changed, versionId}' "$RUNNER_TEMP/publish.json"
+
+      - name: Verify the published catalogue (read-only transaction, exact expected counts)
+        env:
+          PGHOST: ${{ secrets.SUPABASE_POOLER_HOST }}
+          PGPORT: "5432"
+          PGUSER: ${{ secrets.SUPABASE_DB_USER }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          PGOPTIONS: "-c statement_timeout=600000"
+        run: |
+          set -euo pipefail
+          psql -X -q -At -v ON_ERROR_STOP=1 -f - > "$RUNNER_TEMP/verify.txt" <<'SQL'
+          set session characteristics as transaction read only;
+          select 'published_versions', count(*)::bigint from public.airport_dataset_versions where status = 'published'
+          union all select 'airports', count(*)::bigint from public.airports
+          union all select 'commercial', count(*)::bigint from public.airports where classification = 'commercial'
+          union all select 'commercial_with_tz', count(*)::bigint from public.airports where classification = 'commercial' and time_zone is not null
+          union all select 'staging', count(*)::bigint from public.airport_staging
+          union all select 'version_record_count', record_count::bigint from public.airport_dataset_versions where status = 'published'
+          union all select 'version_commercial_count', commercial_count::bigint from public.airport_dataset_versions where status = 'published'
+          union all select 'version_tzdata_match', count(*)::bigint from public.airport_dataset_versions where status = 'published' and tzdata_sha256 = 'e2e8e31c4e10f44576c79345e76060591dbb3eef6ce14e006afc8a373caa9593';
+          SQL
+          val() { awk -F'|' -v k="$1" 'NF == 2 && $1 == k {print $2}' "$RUNNER_TEMP/verify.txt"; }
+          expect() {
+            got="$(val "$1")"
+            if [ "$got" != "$2" ]; then
+              echo "FAILED: $1 is '$got', expected '$2'" >&2
+              exit 1
+            fi
+            echo "ok: $1 = $got"
+          }
+          expect published_versions 1
+          expect airports 86476
+          expect commercial 4009
+          expect commercial_with_tz 1853
+          expect staging 0
+          expect version_record_count 86476
+          expect version_commercial_count 4009
+          expect version_tzdata_match 1
+
+      - name: Confirm a rerun is refused as already published (no write)
+        env:
+          PGHOST: ${{ secrets.SUPABASE_POOLER_HOST }}
+          PGPORT: "5432"
+          PGUSER: ${{ secrets.SUPABASE_DB_USER }}
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGDATABASE: postgres
+          PGSSLMODE: require
+          PGOPTIONS: "-c statement_timeout=600000"
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/inputs"
+          cd "$RUNNER_TEMP/src"
+          node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/import-airports.mjs --csv "$dir/$PINNED_CSV_NAME" --zone-tab "$dir/$PINNED_TZDATA_NAME" > "$RUNNER_TEMP/rerun.json"
+          jq -e '.mode == "already-published" and .changed == false' "$RUNNER_TEMP/rerun.json"
+
+      - name: Live search smoke test (read-only GET; informational, does not change the published data)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if curl -fsS --retry 5 --retry-delay 20 --retry-all-errors "$PUBLIC_API_BASE/api/airports/search?q=Lagos" > "$RUNNER_TEMP/search.json" \
+            && jq -e 'tostring | contains("\"LOS\"")' "$RUNNER_TEMP/search.json" >/dev/null; then
+            echo "live search returned LOS for Lagos"
+          else
+            echo "::warning::The database is published and verified. The live API did not return LOS for Lagos, so check the API service."
+            exit 1
+          fi
