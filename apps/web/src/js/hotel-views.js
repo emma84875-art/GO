@@ -40,7 +40,7 @@ import {
   todayInLagos,
 } from './hotel-logic.js';
 
-export const FIXTURE_NOTICE = 'Development fixture: these hotels, rooms and rates are GO test data, not live hotel inventory. Nothing is booked with a hotel.';
+export const FIXTURE_NOTICE = 'Sample inventory for development. Hotels, rooms and rates here are simulated, not live. Nothing is booked.';
 const NOT_CONNECTED = 'Hotel rooms are not connected in this build. GO does not show rates it cannot book.';
 const MAX_CHILDREN_IN_FORM = 4;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -205,7 +205,7 @@ function starsNode(count) {
 function resultCard(property, searchParams) {
   const bookable = property.rooms.filter((room) => room.available).length;
   return el('li', { class: 'card hotel-card' }, [
-    el('p', { class: 'flag', text: 'Development fixture' }),
+    el('p', { class: 'flag', text: 'Sample inventory' }),
     el('h2', {}, [link(hotelHash('hotels/property', { ...searchParams, id: property.propertyId }), property.name)]),
     el('p', { class: 'help' }, [starsNode(property.starRating), ` · ${property.city}, ${property.countryCode}`]),
     el('p', { class: 'price-from', text: property.fromTotalMinor === null
@@ -308,7 +308,7 @@ function resultsNode(outcome, params, searchParams, destinations) {
 // The search page: the destinations come from the API. When hotel rooms are not connected, the page says so and offers no form.
 export function viewHotelSearch(params = {}) {
   const page = el('section', { class: 'journey-page hotel-page' }, [el('h1', { text: 'Find a hotel' })]);
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
@@ -435,7 +435,7 @@ export function viewHotelProperty(params = {}) {
     page.append(notice('Check the dates and guests above to see the rooms.', 'info'));
     return page;
   }
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
@@ -532,7 +532,7 @@ export function viewHotelGuest() {
 function selectionSummary(sel) {
   const stay = sel.stay;
   return el('div', { class: 'card selection-summary' }, [
-    el('p', { class: 'flag', text: 'Development fixture' }),
+    el('p', { class: 'flag', text: 'Sample inventory' }),
     el('h2', { text: `${sel.propertyName}, ${sel.roomName}` }),
     el('p', { class: 'help', text: `${dateLabel(stay.checkIn)} to ${dateLabel(stay.checkOut)} · ${nightsWord(sel.fixtureSummary.nights)} · ${roomsWord(stay.rooms)} · ${guestsWord(stay.adults, stay.childAges.length)}` }),
   ]);
@@ -600,13 +600,17 @@ function searchHrefOf(sel) {
 
 function quoteNode(quote, sel, onBook) {
   const held = quote.status === 'held';
+  // A sample quote is a price only. It holds nothing and the booking step refuses, so it never claims a hold.
+  const sample = quote.isSample === true;
   const lines = quote.breakdown?.lines ?? [];
   return el('div', { class: 'quote' }, [
     fixtureNotice(),
-    el('h2', { text: held ? 'Room held for 15 minutes' : 'This room hold has ended' }),
-    held
-      ? notice(`Held until ${lagosTime(quote.expiresAtUtc)}. If the hold ends, search again for current rooms.`)
-      : notice('The room hold has ended. Search again for current rooms.', 'warning'),
+    el('h2', { text: sample ? 'Sample price for this room' : held ? 'Room held for 15 minutes' : 'This room hold has ended' }),
+    sample
+      ? notice('Sample quote only. This room is not held and nothing is booked.', 'warning')
+      : held
+        ? notice(`Held until ${lagosTime(quote.expiresAtUtc)}. If the hold ends, search again for current rooms.`)
+        : notice('The room hold has ended. Search again for current rooms.', 'warning'),
     el('h2', { text: 'Your stay' }),
     el('dl', { class: 'facts' }, [
       el('dt', { text: 'Hotel' }), el('dd', { text: `${quote.property.name}, ${sel.city}` }),
@@ -625,10 +629,12 @@ function quoteNode(quote, sel, onBook) {
     el('p', { text: quote.cancellation }),
     el('h2', { text: 'What happens next' }),
     el('ul', {}, [
-      el('li', { text: 'Booking keeps this room for you. Nothing is paid.' }),
+      el('li', { text: sample ? 'Nothing is held and nothing is paid. Booking is not available in this build.' : 'Booking keeps this room for you. Nothing is paid.' }),
       el('li', { text: 'The hotel has not confirmed the room. GO does not take payment and does not contact hotels in this build.' }),
     ]),
-    held
+    sample
+      ? el('button', { type: 'button', class: 'primary', text: 'Confirm booking', onclick: onBook })
+      : held
       ? el('button', { type: 'button', class: 'primary', text: 'Book this room', onclick: onBook })
       : el('p', {}, [link(searchHrefOf(sel), 'Search for current rooms')]),
   ]);
@@ -646,11 +652,12 @@ export function viewHotelReview() {
     return page;
   }
   page.append(selectionSummary(sel));
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
-  if (!accessToken()) {
+  // The sign-in prompt guards a real hold. Sample mode holds nothing, so it does not ask for sign-in.
+  if (config.API_BASE_URL && !accessToken()) {
     page.append(signInPrompt());
     return page;
   }

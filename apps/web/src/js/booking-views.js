@@ -249,13 +249,17 @@ function refusalNode(error, retry) {
 
 function quoteNode(quote, sel, onBook) {
   const held = quote.status === 'held';
+  // A sample quote is a price only. It holds no seat and the booking step refuses, so it never claims a hold.
+  const sample = quote.isSample === true;
   const lines = quote.breakdown?.lines ?? [];
   return el('div', { class: 'quote' }, [
     sourceNotice(quote.source),
-    el('h2', { text: held ? 'Price held for 15 minutes' : 'This price hold has ended' }),
-    held
-      ? notice(`Held until ${localStamp(quote.expiresAtUtc, LAGOS)} (Lagos time). If the hold ends, search again for current prices.`)
-      : notice('The price hold has ended. Search again for current prices.', 'warning'),
+    el('h2', { text: sample ? 'Sample price for this flight' : held ? 'Price held for 15 minutes' : 'This price hold has ended' }),
+    sample
+      ? notice('Sample price only. No seat is held and nothing is booked.', 'warning')
+      : held
+        ? notice(`Held until ${localStamp(quote.expiresAtUtc, LAGOS)} (Lagos time). If the hold ends, search again for current prices.`)
+        : notice('The price hold has ended. Search again for current prices.', 'warning'),
     itineraryNode(quote.itinerary),
     el('h2', { text: 'Travellers' }),
     passengerList(sel.passengers),
@@ -268,10 +272,12 @@ function quoteNode(quote, sel, onBook) {
     el('p', { class: 'help', text: 'Taxes and airline charges are not confirmed by the airline yet, so the total does not include them.' }),
     el('h2', { text: 'What happens next' }),
     el('ul', {}, [
-      el('li', { text: 'Creating a booking keeps this price. Nothing is paid.' }),
+      el('li', { text: sample ? 'Nothing is held and nothing is paid. Booking is not available in this build.' : 'Creating a booking keeps this price. Nothing is paid.' }),
       el('li', { text: 'The airline has not confirmed a booking. GO does not take payment and does not issue tickets in this build.' }),
     ]),
-    held ? el('button', { type: 'button', class: 'primary', text: 'Create booking', onclick: onBook }) : searchAgainLink(),
+    sample
+      ? el('button', { type: 'button', class: 'primary', text: 'Confirm booking', onclick: onBook })
+      : held ? el('button', { type: 'button', class: 'primary', text: 'Create booking', onclick: onBook }) : searchAgainLink(),
   ]);
 }
 
@@ -286,11 +292,12 @@ export function viewReview() {
     page.append(notice('Add the traveller details first.', 'info'), el('p', {}, [link('#/flights/passengers', 'Traveller details')]));
     return page;
   }
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'), searchAgainLink());
     return page;
   }
-  if (!accessToken()) {
+  // The sign-in prompt guards a real price hold. Sample mode holds nothing, so it does not ask for sign-in.
+  if (config.API_BASE_URL && !accessToken()) {
     page.append(signInPrompt());
     return page;
   }
@@ -312,7 +319,7 @@ function quoteNodeFor(body, sel) {
 // returns the same quote instead of holding a second one.
 function holdPrice(body) {
   const sel = getSelection();
-  body.replaceChildren(notice('Holding this price…', 'info'));
+  body.replaceChildren(notice(config.API_BASE_URL ? 'Holding this price…' : 'Preparing the sample price…', 'info'));
   const key = sel.quoteKey ?? newKey('quote');
   updateSelection({ quoteKey: key });
   api.createQuote({ search: sel.search, offerId: sel.offerId, idempotencyKey: key })

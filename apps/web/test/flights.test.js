@@ -1,4 +1,5 @@
 import { test, describe, before } from 'node:test';
+import config from '../src/config.js';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -160,12 +161,27 @@ describe('search parameters', () => {
 });
 
 describe('search client', () => {
-  test('with no endpoint configured, no request is made and the result is unavailable', async () => {
+  test('with no endpoint and sample inventory on, no request is made and the answer is labelled as sample', async () => {
     let calls = 0;
     const outcome = await searchFlights(baseInput, TODAY, { endpoint: null, fetchImpl: async () => { calls += 1; } });
     assert.equal(calls, 0);
-    assert.equal(outcome.status, 'unavailable');
-    assert.equal(outcome.reason, 'not_configured');
+    assert.equal(outcome.status, 'ok');
+    assert.equal(outcome.source.name, 'sample-flights');
+    assert.equal(outcome.source.mode, 'mock');
+  });
+
+  test('with no endpoint and sample inventory off, no request is made and the result is unavailable', async () => {
+    const saved = config.SAMPLE_INVENTORY;
+    config.SAMPLE_INVENTORY = false;
+    try {
+      let calls = 0;
+      const outcome = await searchFlights(baseInput, TODAY, { endpoint: null, fetchImpl: async () => { calls += 1; } });
+      assert.equal(calls, 0);
+      assert.equal(outcome.status, 'unavailable');
+      assert.equal(outcome.reason, 'not_configured');
+    } finally {
+      config.SAMPLE_INVENTORY = saved;
+    }
   });
 
   test('an invalid search never reaches the network', async () => {

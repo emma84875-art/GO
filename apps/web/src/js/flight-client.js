@@ -8,6 +8,7 @@ import config from '../config.js';
 import { isCurrencyCode } from '../vendor/packages/core/src/money.js';
 import { SupplierUnavailableError } from '../vendor/packages/flights/src/supplier.js';
 import { runFlightSearch } from '../vendor/packages/flights/src/search-service.js';
+import { searchSampleFlights } from './sample-flights.js';
 
 // The browser waits longer than the service waits for the supplier (SEARCH_SUPPLIER_TIMEOUT_MS, 15 s by
 // default). On the free Render plan the service can take a long time to wake, and the supplier wait comes
@@ -195,6 +196,12 @@ export function createSearchSupplier({ endpoint, input, mode = 'sandbox', fetchI
 // Runs a validated search through the shared search service. Validation happens inside runFlightSearch,
 // so an invalid search never leaves the page.
 export async function searchFlights(input, today, options = {}) {
+  // With no search service connected, labelled sample flights answer the same search through the same pipeline.
+  // A real endpoint always wins, and nothing is sample when SAMPLE_INVENTORY is off.
+  const configuredEndpoint = options.endpoint ?? config.FLIGHT_SEARCH_ENDPOINT ?? null;
+  if (!isUsableEndpoint(configuredEndpoint) && config.SAMPLE_INVENTORY === true) {
+    return searchSampleFlights(input, today);
+  }
   const supplier = createSearchSupplier({
     input,
     endpoint: options.endpoint ?? config.FLIGHT_SEARCH_ENDPOINT ?? null,

@@ -24,7 +24,7 @@ import {
   updateCarSelection,
 } from './journey-state.js';
 
-export const CAR_FIXTURE_NOTICE = 'Development fixture: these vehicles, branches, rules and prices are GO test data, not live rental inventory. Nothing is booked with a rental provider.';
+export const CAR_FIXTURE_NOTICE = 'Sample inventory for development. Vehicles, branches, rules and prices here are simulated, not live. Nothing is booked.';
 const NOT_CONNECTED = 'Car rentals are not connected in this build. GO does not show vehicles or prices it cannot hold.';
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} '.-]{0,49}$/u;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -278,7 +278,7 @@ function resultsNode(data, params) {
 
 export function viewCarSearch(params = {}) {
   const page = el('section', { class: 'journey-page car-page' }, [el('h1', { text: 'Rent a car' })]);
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
@@ -292,7 +292,7 @@ export function viewCarSearch(params = {}) {
     try {
       const locations = await loadLocations();
       if (attempt !== latest) return;
-      const nodes = [el('p', { class: 'flag', text: 'Development fixture' }), el('p', { class: 'help', text: CAR_FIXTURE_NOTICE }), searchForm(params, locations)];
+      const nodes = [el('p', { class: 'flag', text: 'Sample inventory' }), el('p', { class: 'help', text: CAR_FIXTURE_NOTICE }), searchForm(params, locations)];
       if (hasSearch(params)) nodes.push(...(await searchNodes(params)));
       if (attempt !== latest) return;
       slot.replaceChildren(...nodes);
@@ -346,7 +346,7 @@ function driverRulesNode(drivers) {
 
 export function viewCarVehicle(params = {}) {
   const page = el('section', { class: 'journey-page car-page' }, [el('h1', { text: 'Vehicle and terms' })]);
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
@@ -382,7 +382,7 @@ export function viewCarVehicle(params = {}) {
         },
       });
       slot.replaceChildren(
-        el('p', { class: 'flag', text: 'Development fixture' }),
+        el('p', { class: 'flag', text: 'Sample inventory' }),
         el('h2', { text: data.vehicle.name }),
         el('p', { class: 'help', text: `${CATEGORY_LABELS[data.vehicle.category] ?? data.vehicle.category} · ${data.vehicle.transmission === 'automatic' ? 'Automatic' : 'Manual'} · ${dateLabel(data.search.pickupDate)} to ${dateLabel(data.search.returnDate)}` }),
         termsNode(data),
@@ -455,6 +455,7 @@ function localDriverProblem(driver) {
   if (driver.lastName.length < 2 || !NAME.test(driver.lastName)) return 'Enter the last name, as it appears on the licence.';
   if (!DATE.test(driver.dateOfBirth)) return 'Enter the date of birth.';
   if (driver.licenceNumber === '') return 'Enter the licence number as printed on the licence.';
+  if (!/^[A-Za-z0-9]{5,20}$/.test(driver.licenceNumber.trim())) return 'Enter the licence number, 5 to 20 letters or digits.';
   if (driver.licenceCountry === '') return 'Choose the country that issued the licence.';
   if (!DATE.test(driver.licenceIssuedOn)) return 'Enter the licence issue date.';
   if (!DATE.test(driver.licenceExpiresOn)) return 'Enter the licence expiry date.';
@@ -507,7 +508,7 @@ export function viewCarDriver() {
   addButton.disabled = list.querySelectorAll('fieldset').length >= maxDrivers;
 
   page.append(
-    el('p', { class: 'flag', text: 'Development fixture' }),
+    el('p', { class: 'flag', text: 'Sample inventory' }),
     el('p', { class: 'help', text: `${sel.vehicle.name} · ${dateLabel(sel.search.pickupDate)} to ${dateLabel(sel.search.returnDate)}` }),
     el('p', { class: 'help', text: 'Enter each driver exactly as it appears on their licence. Details are kept on this page only and are sent to GO once, to hold the vehicle.' }),
     driverRulesNode(sel.terms.drivers),
@@ -552,14 +553,16 @@ function breakdownNode(lines, currency) {
 function quoteNode(quote, sel, onBook) {
   const rental = quote.rental;
   return el('div', { class: 'card car-quote' }, [
-    el('p', { class: 'flag', text: 'Held for 15 minutes · development fixture' }),
+    el('p', { class: 'flag', text: quote.status === 'sample' ? 'Sample price · not held' : 'Held for 15 minutes · development fixture' }),
     el('h2', { text: rental.modelName }),
     el('p', { class: 'help', text: `${rental.pickupLocation}: ${branchTimeText(rental.pickupLocal)}. Return to ${rental.returnLocation}: ${branchTimeText(rental.returnLocal)}.` }),
     breakdownNode(quote.breakdown, quote.currency),
     el('p', {}, [el('strong', { text: `Total ${money(quote.amountMinor, quote.currency)}` })]),
-    el('p', { class: 'help', text: `Hold ends at ${holdEndsText(quote.holdEndsLocal)}. Nothing is paid now. The vehicle is not confirmed by a rental provider.` }),
+    quote.status === 'sample'
+      ? el('p', { class: 'help', text: 'Sample quote only. This vehicle is not held, reserved or confirmed. Nothing is booked.' })
+      : el('p', { class: 'help', text: `Hold ends at ${holdEndsText(quote.holdEndsLocal)}. Nothing is paid now. The vehicle is not confirmed by a rental provider.` }),
     el('div', { class: 'actions' }, [
-      el('button', { type: 'button', class: 'primary', text: 'Hold this vehicle', onclick: onBook }),
+      el('button', { type: 'button', class: 'primary', text: quote.status === 'sample' ? 'Confirm booking' : 'Hold this vehicle', onclick: onBook }),
       link(carHash('car-rentals/driver', {}), 'Change drivers'),
     ]),
   ]);
@@ -577,11 +580,12 @@ export function viewCarReview() {
     return page;
   }
   page.append(el('p', { class: 'help', text: `${sel.vehicle.name} · ${sel.drivers.length} ${sel.drivers.length === 1 ? 'driver' : 'drivers'}` }));
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
-  if (!accessToken()) {
+  // The sign-in prompt guards a real hold. Sample mode holds nothing, so it does not ask for sign-in.
+  if (config.API_BASE_URL && !accessToken()) {
     page.append(signInPrompt());
     return page;
   }
@@ -683,7 +687,7 @@ function cancelCarControl(trip) {
 export function carTripNode(trip) {
   const rental = trip.rental;
   const nodes = [
-    el('p', { class: 'flag', text: 'Development fixture' }),
+    el('p', { class: 'flag', text: 'Sample inventory' }),
     el('h2', { text: rental.modelName ?? 'Vehicle' }),
     el('p', { text: TRIP_HEADINGS[trip.status] ?? 'Status not available in this build' }),
     el('p', { class: 'help', text: `${rental.pickupLocation} to ${rental.returnLocation}${rental.oneWay ? ' (one way)' : ''}` }),

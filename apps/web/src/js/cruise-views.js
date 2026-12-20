@@ -24,6 +24,12 @@ function notice(text, kind = 'info') {
   return el('p', { class: `notice ${kind}`, role: kind === 'error' ? 'alert' : 'status', text });
 }
 
+// A decorative-looking but described illustration. Images load from the site itself, so the CSP needs no change.
+function productImage(file, alt, size = 'card') {
+  if (!file) return null;
+  return el('img', { class: `product-image ${size}`, src: `img/travel/${file}`, alt, width: '960', height: '540', loading: 'lazy' });
+}
+
 function link(href, text, extra = {}) {
   return el('a', { href, text, ...extra });
 }
@@ -110,6 +116,7 @@ export function viewCruiseSearch(params = {}) {
   page.append(el('ul', { class: 'cards cruise-results', 'aria-label': 'Cruise sailings' }, results.map((sailing) => {
     const from = lowestCabinNaira(sailing) * 100;
     return el('li', { class: 'card cruise' }, [
+      productImage(sailing.image, `Illustration of a cruise from ${sailing.departurePort}`),
       el('h3', { text: sailing.name }),
       el('p', { class: 'help', text: `${sailing.line} · ${sailing.ship} · ${countWord(sailing.nights, 'night')}` }),
       el('p', { text: `Departs ${sailing.departurePort}, ${sailing.departureCountry}. Calls at ${sailing.ports.slice(1, 4).join(', ')}${sailing.ports.length > 4 ? ' and more' : ''}.` }),
@@ -131,6 +138,7 @@ export function viewCruiseSailing(params = {}) {
 
   return el('section', { class: 'journey-page cruise-page' }, [
     el('p', {}, [link(cruiseHash('cruises', { port: sailing.departurePort, start, nights: 'any' }), `Back to ${sailing.departurePort} sailings`)]),
+    productImage(sailing.image, `Illustration of a cruise from ${sailing.departurePort}`, 'wide'),
     el('h1', { text: sailing.name }),
     el('p', { class: 'help', text: `${sailing.line} · ${sailing.ship} · ${countWord(sailing.nights, 'night')}` }),
     notice(SIMULATED_NOTICE, 'warning'),

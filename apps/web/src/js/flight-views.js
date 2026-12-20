@@ -464,7 +464,7 @@ function anyExcluded(excluded) {
 function sourceNote(source) {
   if (source.mode === 'production') return notice('Live results from the flight supplier. Prices can change until you book.');
   if (source.mode === 'sandbox') return notice('Sandbox results. These are supplier test fares, not live fares, and cannot be booked in this build.', 'warning');
-  return notice('Development fixture. These are not real flights.', 'warning');
+  return notice('Sample flights for development. Times, fares and seats are simulated, not live. Nothing is booked.', 'warning');
 }
 
 function toolbar(offers, options, params) {
@@ -539,15 +539,15 @@ function cardNode(card, onSelect) {
       el('button', {
         type: 'button',
         class: 'primary',
-        disabled: !config.API_BASE_URL,
-        text: config.API_BASE_URL ? 'Select this fare' : 'Booking is not connected in this build',
+        disabled: !config.API_BASE_URL && !config.SAMPLE_INVENTORY,
+        text: config.API_BASE_URL || config.SAMPLE_INVENTORY ? 'Select this fare' : 'Booking is not connected in this build',
         onclick: () => onSelect(card.id),
       }),
       el('p', {
         class: 'help',
         text: config.API_BASE_URL
           ? 'Your price is held for 15 minutes. Nothing is paid and the airline has not confirmed a booking.'
-          : 'GO does not take payment or issue tickets in this build.',
+          : 'Sample price only. No seat is held, nothing is paid and no ticket is issued in this build.',
       }),
     ]),
   ]);
@@ -604,7 +604,7 @@ function paint(results, outcome, params, retry) {
         el('h2', { text: 'No flights found' }),
         el('p', { text: 'No flights match these details. Try another date, a nearby airport or a different cabin.' }),
         ...(outcome.source?.mode === 'mock'
-          ? [el('p', { class: 'help', text: 'These results come from a development fixture that covers only a few routes. No flights here does not mean the route is unavailable.' })]
+          ? [el('p', { class: 'help', text: 'These sample flights cover only a few routes. No sample flights here does not mean the route is unavailable.' })]
           : []),
       ]));
     case 'unavailable':

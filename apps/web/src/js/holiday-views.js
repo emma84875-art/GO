@@ -20,6 +20,12 @@ function notice(text, kind = 'info') {
   return el('p', { class: `notice ${kind}`, role: kind === 'error' ? 'alert' : 'status', text });
 }
 
+// A decorative-looking but described illustration. Images load from the site itself, so the CSP needs no change.
+function productImage(file, alt, size = 'card') {
+  if (!file) return null;
+  return el('img', { class: `product-image ${size}`, src: `img/travel/${file}`, alt, width: '960', height: '540', loading: 'lazy' });
+}
+
 function link(href, text, extra = {}) {
   return el('a', { href, text, ...extra });
 }
@@ -112,6 +118,7 @@ export function viewHolidaySearch(params = {}) {
   page.append(el('ul', { class: 'cards holiday-results', 'aria-label': 'Holiday packages' }, results.map((pkg) => {
     const total = holidayPriceBreakdown(pkg, travellerCount).total;
     return el('li', { class: 'card holiday' }, [
+      productImage(pkg.image, `Illustration of ${pkg.destination}`),
       el('h3', { text: pkg.name }),
       el('p', { class: 'help', text: `${pkg.destination}, ${pkg.country} · ${countWord(pkg.nights, 'night')} · rated ${pkg.rating.toFixed(1)}` }),
       el('p', { text: pkg.summary }),
@@ -141,6 +148,7 @@ export function viewHolidayPackage(params = {}) {
 
   return el('section', { class: 'journey-page holiday-page' }, [
     el('p', {}, [link(holidayHash('holidays', { destination: pkg.destination, start, travellers: String(travellers) }), `Back to ${pkg.destination} packages`)]),
+    productImage(pkg.image, `Illustration of ${pkg.destination}`, 'wide'),
     el('h1', { text: pkg.name }),
     el('p', { class: 'help', text: `${pkg.destination}, ${pkg.country} · ${countWord(pkg.nights, 'night')} · rated ${pkg.rating.toFixed(1)}` }),
     simulatedBanner(),

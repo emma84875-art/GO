@@ -465,7 +465,7 @@ table.breakdown td { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Navigation. Desktop keeps the row of links. Below 760px the links collapse behind a Menu button, so the header
  * never wraps onto several lines. Every target is at least 44px high. */
-.menu-toggle { display: none; }
+header.site nav .menu-toggle { display: none; }
 @media (max-width: 759px) {
   header.site nav { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   header.site nav .menu-toggle {
@@ -502,3 +502,7 @@ table.breakdown td { text-align: right; font-variant-numeric: tabular-nums; }
 @media (min-width: 760px) {
   header.site nav .nav-links { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
 }
+
+/* Product illustrations. They are original 16:9 artwork from img/travel, sized to the card or the page width. */
+.product-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg, 8px); margin: 0 0 12px; }
+.product-image.wide { margin-bottom: 16px; }

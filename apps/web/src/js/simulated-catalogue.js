@@ -5,11 +5,13 @@
 // turns a record into a reservation, a payment or a booking reference. Prices are whole naira per person, twin
 // share, before any taxes or fees shown on the review page.
 
+// Original illustrations in img/travel (drawn for GO in the brand palette, not photographs). See the commit that adds them.
 export const SIMULATED_NOTICE = 'Sample data for development. Prices and availability here are simulated, not live.';
 
 export const HOLIDAY_PACKAGES = [
   {
     id: 'SIM-HOL-001',
+    image: 'zanzibar.svg',
     name: 'Zanzibar Beach and Spice Tour',
     destination: 'Zanzibar',
     country: 'Tanzania',
@@ -35,6 +37,7 @@ export const HOLIDAY_PACKAGES = [
   },
   {
     id: 'SIM-HOL-002',
+    image: 'cape-town.svg',
     name: 'Cape Town Coast and Wine Lands',
     destination: 'Cape Town',
     country: 'South Africa',
@@ -59,6 +62,7 @@ export const HOLIDAY_PACKAGES = [
   },
   {
     id: 'SIM-HOL-003',
+    image: 'bali.svg',
     name: 'Bali Temples and Rice Terraces',
     destination: 'Bali',
     country: 'Indonesia',
@@ -85,6 +89,7 @@ export const HOLIDAY_PACKAGES = [
   },
   {
     id: 'SIM-HOL-004',
+    image: 'kyoto.svg',
     name: 'Kyoto and Tokyo Highlights',
     destination: 'Kyoto',
     country: 'Japan',
@@ -112,6 +117,7 @@ export const HOLIDAY_PACKAGES = [
   },
   {
     id: 'SIM-HOL-005',
+    image: 'amalfi.svg',
     name: 'Amalfi Coast and Naples',
     destination: 'Amalfi Coast',
     country: 'Italy',
@@ -136,6 +142,7 @@ export const HOLIDAY_PACKAGES = [
   },
   {
     id: 'SIM-HOL-006',
+    image: 'cartagena.svg',
     name: 'Cartagena Old Town and Islands',
     destination: 'Cartagena',
     country: 'Colombia',
@@ -163,6 +170,7 @@ export const HOLIDAY_PACKAGES = [
 export const CRUISE_SAILINGS = [
   {
     id: 'SIM-CRU-001',
+    image: 'cruise-mediterranean.svg',
     name: 'Western Mediterranean Crossing',
     line: 'Meridian Lines (sample)',
     ship: 'MV Azure Horizon (sample)',
@@ -180,6 +188,7 @@ export const CRUISE_SAILINGS = [
   },
   {
     id: 'SIM-CRU-002',
+    image: 'cruise-atlantic.svg',
     name: 'Iberian Coast and Atlantic Islands',
     line: 'Coral Route Cruises (sample)',
     ship: 'MV Lagoon Star (sample)',
@@ -196,6 +205,7 @@ export const CRUISE_SAILINGS = [
   },
   {
     id: 'SIM-CRU-003',
+    image: 'cruise-caribbean.svg',
     name: 'Caribbean Sun Route',
     line: 'Meridian Lines (sample)',
     ship: 'MV Silver Meridian (sample)',
@@ -212,6 +222,7 @@ export const CRUISE_SAILINGS = [
   },
   {
     id: 'SIM-CRU-004',
+    image: 'cruise-asia.svg',
     name: 'Singapore to Phuket Passage',
     line: 'Coral Route Cruises (sample)',
     ship: 'MV Lagoon Star (sample)',
@@ -227,6 +238,7 @@ export const CRUISE_SAILINGS = [
   },
   {
     id: 'SIM-CRU-005',
+    image: 'cruise-norway.svg',
     name: 'Norwegian Fjords Voyage',
     line: 'Meridian Lines (sample)',
     ship: 'MV Silver Meridian (sample)',
