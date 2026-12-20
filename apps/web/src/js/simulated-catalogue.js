@@ -6,6 +6,9 @@
 // share, before any taxes or fees shown on the review page.
 
 // Original illustrations in img/travel (drawn for GO in the brand palette, not photographs). See the commit that adds them.
+// The one booking answer for holidays and cruises. Nothing is reserved, paid or confirmed in this build.
+export const CATALOGUE_BOOKING_REFUSAL = "Booking is not available in this build. No booking has been made.";
+
 export const SIMULATED_NOTICE = 'Sample data. Prices and availability here are simulated, not live.';
 
 export const HOLIDAY_PACKAGES = [

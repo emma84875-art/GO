@@ -3,9 +3,10 @@
 // says so, and nothing is reserved, paid or issued as a booking reference.
 
 import { el } from './dom.js';
+import config from '../config.js';
 import { formatMoney } from '../vendor/packages/core/src/money.js';
 import { todayInLagos } from './flight-logic.js';
-import { CRUISE_SAILINGS, SIMULATED_NOTICE } from './simulated-catalogue.js';
+import { CATALOGUE_BOOKING_REFUSAL, CRUISE_SAILINGS, SIMULATED_NOTICE } from './simulated-catalogue.js';
 import {
   CRUISE_SORTS,
   DEFAULT_TRAVELLERS,
@@ -19,6 +20,26 @@ import {
   searchCruises,
   validateCruiseSearch,
 } from './holiday-cruise-logic.js';
+
+
+// Shown in place of the catalogue when sample inventory is switched off in this build. Nothing is invented.
+function catalogueUnavailable(heading) {
+  return el('section', { class: 'journey-page' }, [
+    el('h1', { text: heading }),
+    notice('This service is not connected in this build. GO does not show prices or availability it cannot book. Nothing is booked.', 'warning'),
+  ]);
+}
+
+// The review page's booking action. It always refuses, so the page can never imply a booking was made.
+function bookingRefusal() {
+  const outcome = el('div', { role: 'alert' });
+  const button = el('button', {
+    type: 'button',
+    text: 'Confirm booking',
+    onclick: () => outcome.replaceChildren(notice(CATALOGUE_BOOKING_REFUSAL, 'warning')),
+  });
+  return el('div', { class: 'booking-refusal' }, [button, outcome]);
+}
 
 function notice(text, kind = 'info') {
   return el('p', { class: `notice ${kind}`, role: kind === 'error' ? 'alert' : 'status', text });
@@ -53,6 +74,7 @@ function missing(message, heading = 'Sailing not found') {
 }
 
 export function viewCruiseSearch(params = {}) {
+  if (!config.SAMPLE_INVENTORY) return catalogueUnavailable('Cruises');
   const today = todayInLagos();
   const values = {
     port: params.port ?? '',
@@ -132,6 +154,7 @@ export function viewCruiseSearch(params = {}) {
 }
 
 export function viewCruiseSailing(params = {}) {
+  if (!config.SAMPLE_INVENTORY) return catalogueUnavailable('Cruise sailing');
   const sailing = findById(CRUISE_SAILINGS, params.id);
   if (!sailing) return missing('We could not find that sailing. Check the link, or search again.');
   const start = params.start ?? '';
@@ -167,6 +190,7 @@ export function viewCruiseSailing(params = {}) {
 }
 
 export function viewCruiseReview(params = {}) {
+  if (!config.SAMPLE_INVENTORY) return catalogueUnavailable('Review your cabin');
   const sailing = findById(CRUISE_SAILINGS, params.id);
   if (!sailing) return missing('We could not find that sailing. Check the link, or search again.');
   const cabin = findCabin(sailing, params.cabin);
@@ -199,6 +223,7 @@ export function viewCruiseReview(params = {}) {
       ]),
     ]),
     el('p', { class: 'help', text: 'Prices are simulated for this build. They are not a quote from a cruise line.' }),
+    bookingRefusal(),
     el('p', {}, [link(cruiseHash('cruises/sailing', { id: sailing.id, start: params.start ?? '' }), 'Back to sailing details')]),
   ]);
 }

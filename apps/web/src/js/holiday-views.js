@@ -2,9 +2,10 @@
 // review of the price. Everything here is simulated sample data. Each page says so, and nothing is reserved or paid.
 
 import { el } from './dom.js';
+import config from '../config.js';
 import { formatMoney } from '../vendor/packages/core/src/money.js';
 import { todayInLagos } from './flight-logic.js';
-import { HOLIDAY_PACKAGES, SIMULATED_NOTICE } from './simulated-catalogue.js';
+import { CATALOGUE_BOOKING_REFUSAL, HOLIDAY_PACKAGES, SIMULATED_NOTICE } from './simulated-catalogue.js';
 import {
   DEFAULT_TRAVELLERS,
   HOLIDAY_SORTS,
@@ -15,6 +16,26 @@ import {
   validateHolidaySearch,
   countWord,
 } from './holiday-cruise-logic.js';
+
+
+// Shown in place of the catalogue when sample inventory is switched off in this build. Nothing is invented.
+function catalogueUnavailable(heading) {
+  return el('section', { class: 'journey-page' }, [
+    el('h1', { text: heading }),
+    notice('This service is not connected in this build. GO does not show prices or availability it cannot book. Nothing is booked.', 'warning'),
+  ]);
+}
+
+// The review page's booking action. It always refuses, so the page can never imply a booking was made.
+function bookingRefusal() {
+  const outcome = el('div', { role: 'alert' });
+  const button = el('button', {
+    type: 'button',
+    text: 'Confirm booking',
+    onclick: () => outcome.replaceChildren(notice(CATALOGUE_BOOKING_REFUSAL, 'warning')),
+  });
+  return el('div', { class: 'booking-refusal' }, [button, outcome]);
+}
 
 function notice(text, kind = 'info') {
   return el('p', { class: `notice ${kind}`, role: kind === 'error' ? 'alert' : 'status', text });
@@ -49,6 +70,7 @@ function holidayHash(path, params) {
 }
 
 export function viewHolidaySearch(params = {}) {
+  if (!config.SAMPLE_INVENTORY) return catalogueUnavailable('Holiday packages');
   const today = todayInLagos();
   const values = {
     destination: params.destination ?? '',
@@ -133,6 +155,7 @@ export function viewHolidaySearch(params = {}) {
 }
 
 export function viewHolidayPackage(params = {}) {
+  if (!config.SAMPLE_INVENTORY) return catalogueUnavailable('Holiday package');
   const pkg = findById(HOLIDAY_PACKAGES, params.id);
   if (!pkg) {
     return el('section', { class: 'journey-page holiday-page' }, [
@@ -177,6 +200,7 @@ export function viewHolidayPackage(params = {}) {
 }
 
 export function viewHolidayReview(params = {}) {
+  if (!config.SAMPLE_INVENTORY) return catalogueUnavailable('Review your holiday');
   const pkg = findById(HOLIDAY_PACKAGES, params.id);
   if (!pkg) {
     return el('section', { class: 'journey-page holiday-page' }, [
@@ -208,6 +232,7 @@ export function viewHolidayReview(params = {}) {
       ]),
     ]),
     el('p', { class: 'help', text: 'Prices are simulated for this build. They are not a quote from a supplier.' }),
+    bookingRefusal(),
     el('p', {}, [link(holidayHash('holidays/package', { id: pkg.id, start: params.start ?? '', travellers: String(travellers) }), 'Back to package details')]),
   ]);
 }
