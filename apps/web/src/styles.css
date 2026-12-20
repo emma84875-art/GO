@@ -462,3 +462,43 @@ table.breakdown tr.total th, table.breakdown tr.total td { font-weight: 700; bor
 table.breakdown { display: table; width: 100%; border-collapse: collapse; }
 table.breakdown th, table.breakdown td { padding: 8px 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.breakdown td { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Navigation. Desktop keeps the row of links. Below 760px the links collapse behind a Menu button, so the header
+ * never wraps onto several lines. Every target is at least 44px high. */
+.menu-toggle { display: none; }
+@media (max-width: 759px) {
+  header.site nav { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  header.site nav .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  header.site nav .nav-links {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+  }
+  header.site nav .nav-links.open { display: flex; }
+  header.site nav .nav-links a, header.site nav .nav-links button {
+    min-height: 48px;
+    padding: 0 4px;
+    width: 100%;
+    justify-content: flex-start;
+    border-bottom: 1px solid var(--line);
+  }
+}
+@media (min-width: 760px) {
+  header.site nav .nav-links { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+}

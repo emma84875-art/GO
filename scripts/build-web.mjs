@@ -143,6 +143,13 @@ export function settingsFor(source, mode, env) {
     const value = (env[name] ?? '').trim();
     return value === '' ? fallback : value;
   };
+  // Sample inventory is labelled simulated data shown where a live service is not connected. It is on unless
+  // GO_SAMPLE_INVENTORY is set to 0 or false. It never changes what a booking does: booking stays unavailable.
+  const sampleFlag = () => {
+    const value = (env.GO_SAMPLE_INVENTORY ?? '').trim().toLowerCase();
+    if (value === '0' || value === 'false') return false;
+    return source.SAMPLE_INVENTORY !== false;
+  };
   if (mode === 'production') {
     if (source.DEVELOPMENT_JOURNEY !== false) return { error: 'DEVELOPMENT_JOURNEY must be false in a production build' };
     return {
@@ -150,6 +157,7 @@ export function settingsFor(source, mode, env) {
         ...source,
         API_BASE_URL: fromEnv('GO_API_BASE_URL', source.API_BASE_URL ?? null),
         FLIGHT_SEARCH_ENDPOINT: fromEnv('GO_FLIGHT_SEARCH_ENDPOINT', source.FLIGHT_SEARCH_ENDPOINT ?? null),
+        SAMPLE_INVENTORY: sampleFlag(),
       },
     };
   }
@@ -159,6 +167,7 @@ export function settingsFor(source, mode, env) {
       DEVELOPMENT_JOURNEY: true,
       API_BASE_URL: fromEnv('GO_API_BASE_URL', null),
       FLIGHT_SEARCH_ENDPOINT: fromEnv('GO_FLIGHT_SEARCH_ENDPOINT', source.FLIGHT_SEARCH_ENDPOINT ?? null),
+      SAMPLE_INVENTORY: sampleFlag(),
     },
   };
 }

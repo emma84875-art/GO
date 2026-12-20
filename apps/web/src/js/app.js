@@ -86,8 +86,41 @@ function renderNav() {
     links.push(el('a', { href: '#/sign-in', text: 'Sign in' }));
     links.push(el('a', { href: '#/sign-up', text: 'Create account' }));
   }
-  nav.replaceChildren(...links);
+  // The product links sit in a panel. Below 760px the panel is collapsed behind a Menu button. Above it the panel
+  // is a normal row and the button is hidden, so desktop navigation is unchanged.
+  const panel = el('div', { id: 'site-links', class: 'nav-links' }, links.slice(1));
+  const toggle = el('button', {
+    type: 'button',
+    class: 'menu-toggle',
+    'aria-expanded': String(menuOpen),
+    'aria-controls': 'site-links',
+    text: 'Menu',
+    onclick: () => setMenu(!menuOpen),
+  });
+  // A link inside the panel closes the menu, so the next page is not hidden behind it.
+  panel.addEventListener('click', (event) => { if (event.target.closest('a')) setMenu(false); });
+  nav.replaceChildren(links[0], toggle, panel);
+  nav.classList.toggle('menu-open', menuOpen);
 }
+
+let menuOpen = false;
+
+function setMenu(open) {
+  menuOpen = open;
+  const toggle = nav.querySelector('.menu-toggle');
+  const panel = nav.querySelector('.nav-links');
+  if (!toggle || !panel) return;
+  toggle.setAttribute('aria-expanded', String(open));
+  panel.classList.toggle('open', open);
+  nav.classList.toggle('menu-open', open);
+}
+
+nav.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && menuOpen) {
+    setMenu(false);
+    nav.querySelector('.menu-toggle')?.focus();
+  }
+});
 
 function viewSignUp() {
   const slot = el('div');

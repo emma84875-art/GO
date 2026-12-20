@@ -26,4 +26,7 @@ export default {
   FLIGHT_SEARCH_MODE: 'sandbox',
   SUPPORT_EMAIL: null,
   SUPPORT_PHONE: null,
+  // SAMPLE_INVENTORY: true shows labelled simulated flights, hotels and car rentals where a live service is not connected.
+  // Bookings stay unavailable. Set GO_SAMPLE_INVENTORY=0 at build time to turn it off.
+  SAMPLE_INVENTORY: true,
 };
