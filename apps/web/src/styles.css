@@ -437,3 +437,28 @@ button.secondary { min-height: 44px; }
 @media (max-width: 480px) {
   .terms { grid-template-columns: 1fr; }
 }
+
+/* Holiday packages and cruises. Links styled as buttons keep the same colours and minimum touch size as button.primary. */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 22px;
+  border-radius: var(--radius-lg, 8px);
+  text-decoration: none;
+  font-weight: 600;
+  justify-self: start;
+}
+a.button.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.holiday-search, .cruise-search { display: grid; gap: 12px; }
+.holiday-results .card, .cruise-results .card, .cabins .card { margin: 0; display: grid; gap: 8px; }
+.cabins { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.price { margin: 0; }
+table.breakdown tr.total th, table.breakdown tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.holiday-page, .cruise-page { overflow-wrap: anywhere; }
+table.breakdown { display: table; width: 100%; border-collapse: collapse; }
+table.breakdown th, table.breakdown td { padding: 8px 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.breakdown td { text-align: right; font-variant-numeric: tabular-nums; }
