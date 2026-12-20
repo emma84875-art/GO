@@ -22,9 +22,15 @@ export const VENDOR = join(ROOT, 'apps', 'web', 'src', 'vendor');
 // Browser entry points. Everything they import (directly or not) is copied too.
 const ENTRIES = [
   'packages/flights/src/search-service.ts',
-  'packages/flights/src/airports.ts',
   'packages/flights/src/offer-filters.ts',
   'packages/flights/src/search.ts',
+  'packages/hotels/src/input.ts',
+  'packages/hotels/src/results.ts',
+  'packages/hotels/src/nights.ts',
+  'packages/car-rentals/src/search.ts',
+  'packages/car-rentals/src/local-time.ts',
+  'packages/car-rentals/src/pricing.ts',
+  'packages/car-rentals/src/rental-rules.ts',
 ];
 
 const FORBIDDEN_SOURCE = /\/adapters\//;

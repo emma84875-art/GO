@@ -366,3 +366,143 @@ fieldset.travellers legend { padding: 0; margin: 0 0 6px; float: left; width: 10
   .legs { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
   .time { font-size: 1.2rem; }
 }
+
+/* Flight journey: traveller details, quote review, booking and trips. Uses the same tokens as the search pages. */
+.journey-page { display: grid; gap: 16px; max-width: 760px; }
+.journey-page > .help { margin: 0; }
+.passengers { display: grid; gap: 16px; }
+.traveller { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 16px; margin: 0; min-width: 0; }
+.traveller .field, .traveller > div { min-width: 0; }
+.traveller input { width: 100%; box-sizing: border-box; }
+.quote, .trip, .trips-body, .trip-body, .review-body { display: grid; gap: 12px; min-width: 0; }
+.quote h2, .trip h2, .journey-page h2 { font-size: 1.1rem; margin: 12px 0 4px; }
+.travellers-list, .itinerary ul, .trip ul, .quote ul { margin: 0; padding-left: 20px; }
+.journey-summary h3 { font-size: 1rem; margin: 8px 0 4px; }
+.breakdown { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; margin: 0; }
+.breakdown dt { color: var(--color-text); }
+.breakdown dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.total { font-size: 1.25rem; font-weight: 700; margin: 4px 0 0; }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+@media (min-width: 560px) { .facts { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); } }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.sign-in-prompt { display: grid; gap: 12px; }
+.trips { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.trip-card h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.trip-card p { margin: 0; }
+button.secondary { min-height: 44px; }
+
+/* Hotels: search, results, property, room selection and the stay form. Built on the shared card, notice and facts hooks. */
+.hotel-list, .amenity-list, .room-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.hotel-card h2, .room-option h2 { font-size: 1.1rem; margin: 0 0 4px; }
+.hotel-card p, .room-option p { margin: 0 0 6px; }
+.flag { font-size: 0.85rem; font-weight: 600; color: var(--color-primary); margin: 0 0 4px; }
+.price-from { font-weight: 600; }
+.stay-form, .guest-form, .hotel-filters { display: grid; gap: 12px; max-width: 640px; }
+.field-row { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .field-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.child-ages { display: grid; gap: 12px; }
+.hotel-filters { max-width: none; }
+.hotel-filters fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.hotel-filters legend { font-weight: 600; margin-bottom: 6px; }
+.hotel-filters .check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.room-list { gap: 20px; }
+.room-option .total { font-weight: 700; }
+.field-error { color: var(--error-ink); font-weight: 600; margin: 0; }
+.hotel-trip-card .flag { margin-bottom: 2px; }
+.sign-in-prompt { display: grid; gap: 10px; }
+.cancel-control { display: grid; gap: 10px; }
+
+/* Car rentals: search, vehicle terms, drivers, review and trips. Responsive; no horizontal scroll at 390px. */
+.car-page { max-width: 880px; }
+.car-search-form, .car-filters, .driver-form { display: grid; gap: 12px; max-width: 640px; }
+.car-filters { max-width: none; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
+.car-filters .actions { grid-column: 1 / -1; }
+.field-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.field-check { flex-direction: row; align-items: center; gap: 8px; }
+.car-list, .driver-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.driver-list { display: block; }
+.car-card h2, .car-trip h2 { font-size: 1.1rem; margin: 0 0 4px; }
+.car-card p { margin: 0 0 6px; }
+.driver-fieldset { display: grid; gap: 12px; margin: 0 0 16px; padding: 16px; }
+.driver-fieldset .field { margin: 0; }
+.terms { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; gap: 8px 16px; }
+.terms dt { font-weight: 600; }
+.terms dd { margin: 0; overflow-wrap: anywhere; }
+.breakdown { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.breakdown th, .breakdown td { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--color-border, #e5e5e5); }
+.breakdown td { text-align: right; white-space: nowrap; }
+.driver-rules ul { margin: 0; padding-left: 20px; }
+.car-quote .actions, .car-trip .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+@media (max-width: 480px) {
+  .terms { grid-template-columns: 1fr; }
+}
+
+/* Holiday packages and cruises. Links styled as buttons keep the same colours and minimum touch size as button.primary. */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 22px;
+  border-radius: var(--radius-lg, 8px);
+  text-decoration: none;
+  font-weight: 600;
+  justify-self: start;
+}
+a.button.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.holiday-search, .cruise-search { display: grid; gap: 12px; }
+.holiday-results .card, .cruise-results .card, .cabins .card { margin: 0; display: grid; gap: 8px; }
+.cabins { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.price { margin: 0; }
+table.breakdown tr.total th, table.breakdown tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.holiday-page, .cruise-page { overflow-wrap: anywhere; }
+table.breakdown { display: table; width: 100%; border-collapse: collapse; }
+table.breakdown th, table.breakdown td { padding: 8px 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.breakdown td { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Navigation. Desktop keeps the row of links. Below 760px the links collapse behind a Menu button, so the header
+ * never wraps onto several lines. Every target is at least 44px high. */
+header.site nav .menu-toggle { display: none; }
+@media (max-width: 759px) {
+  header.site nav { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  header.site nav .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  header.site nav .nav-links {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+  }
+  header.site nav .nav-links.open { display: flex; }
+  header.site nav .nav-links a, header.site nav .nav-links button {
+    min-height: 48px;
+    padding: 0 4px;
+    width: 100%;
+    justify-content: flex-start;
+    border-bottom: 1px solid var(--line);
+  }
+}
+@media (min-width: 760px) {
+  header.site nav .nav-links { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+}
+
+/* Product illustrations. They are original 16:9 artwork from img/travel, sized to the card or the page width. */
+.product-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg, 8px); margin: 0 0 12px; }
+.product-image.wide { margin-bottom: 16px; }

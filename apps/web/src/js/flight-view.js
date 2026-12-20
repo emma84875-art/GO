@@ -8,7 +8,7 @@
 import { formatMoney } from '../vendor/packages/core/src/money.js';
 import { durationMinutes } from '../vendor/packages/core/src/time.js';
 import { applyOfferFilters, sortOffers, outboundStops } from '../vendor/packages/flights/src/offer-filters.js';
-import { findAirport } from '../vendor/packages/flights/src/airports.js';
+import { airportLabel } from './airports.js';
 import { offerFiltersFrom } from './flight-logic.js';
 
 const LAGOS = 'Africa/Lagos';
@@ -41,8 +41,7 @@ export function durationLabel(minutes) {
 }
 
 export function airportName(iata) {
-  const airport = findAirport(iata);
-  return airport ? `${airport.city} (${airport.iata})` : iata;
+  return airportLabel(iata);
 }
 
 export function stopsInfo(segments) {

@@ -5,6 +5,12 @@ import config from '../config.js';
 import { createAuthClient, aalOf, AuthError, PUBLIC_MESSAGES } from './auth-client.js';
 import { el } from './dom.js';
 import { viewHome, viewSearch } from './flight-views.js';
+import { viewPassengers, viewReview, viewTrip, viewTrips } from './booking-views.js';
+import { viewHotelGuest, viewHotelProperty, viewHotelReview, viewHotelSearch } from './hotel-views.js';
+import { viewCarDriver, viewCarReview, viewCarSearch, viewCarVehicle } from './car-views.js';
+import { viewHolidayPackage, viewHolidayReview, viewHolidaySearch } from './holiday-views.js';
+import { viewCruiseReview, viewCruiseSailing, viewCruiseSearch } from './cruise-views.js';
+import { hasDevSession, setDevSession, setRerender, setTokenSource } from './journey-state.js';
 import { accessFor, parseRoute } from './routes.js';
 import { ISSUE_TEXT, passwordIssues, validEmail } from './validation.js';
 
@@ -65,7 +71,10 @@ function renderNav() {
     el('img', { src: 'img/go-wordmark-purple.svg', alt: 'GO', class: 'logo logo-light', width: '96', height: '48' }),
     el('img', { src: 'img/go-wordmark-white.svg', alt: '', class: 'logo logo-dark', width: '96', height: '48' }),
   ]);
-  const links = [brand, el('a', { href: '#/search', text: 'Search flights' })];
+  const links = [brand, el('a', { href: '#/search', text: 'Search flights' }), el('a', { href: '#/hotels', text: 'Search hotels' }), el('a', { href: '#/car-rentals', text: 'Rent a car' }), el('a', { href: '#/holidays', text: 'Holidays' }), el('a', { href: '#/cruises', text: 'Cruises' })];
+  if (profile || hasDevSession()) {
+    links.push(el('a', { href: '#/trips', text: 'Trips' }));
+  }
   if (profile) {
     links.push(el('a', { href: '#/account', text: 'Account' }));
     links.push(el('a', { href: '#/account/security', text: 'Security' }));
@@ -77,8 +86,41 @@ function renderNav() {
     links.push(el('a', { href: '#/sign-in', text: 'Sign in' }));
     links.push(el('a', { href: '#/sign-up', text: 'Create account' }));
   }
-  nav.replaceChildren(...links);
+  // The product links sit in a panel. Below 760px the panel is collapsed behind a Menu button. Above it the panel
+  // is a normal row and the button is hidden, so desktop navigation is unchanged.
+  const panel = el('div', { id: 'site-links', class: 'nav-links' }, links.slice(1));
+  const toggle = el('button', {
+    type: 'button',
+    class: 'menu-toggle',
+    'aria-expanded': String(menuOpen),
+    'aria-controls': 'site-links',
+    text: 'Menu',
+    onclick: () => setMenu(!menuOpen),
+  });
+  // A link inside the panel closes the menu, so the next page is not hidden behind it.
+  panel.addEventListener('click', (event) => { if (event.target.closest('a')) setMenu(false); });
+  nav.replaceChildren(links[0], toggle, panel);
+  nav.classList.toggle('menu-open', menuOpen);
 }
+
+let menuOpen = false;
+
+function setMenu(open) {
+  menuOpen = open;
+  const toggle = nav.querySelector('.menu-toggle');
+  const panel = nav.querySelector('.nav-links');
+  if (!toggle || !panel) return;
+  toggle.setAttribute('aria-expanded', String(open));
+  panel.classList.toggle('open', open);
+  nav.classList.toggle('menu-open', open);
+}
+
+nav.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && menuOpen) {
+    setMenu(false);
+    nav.querySelector('.menu-toggle')?.focus();
+  }
+});
 
 function viewSignUp() {
   const slot = el('div');
@@ -283,6 +325,7 @@ async function onSignOut() {
     await client?.signOut();
   } finally {
     profile = null;
+    setDevSession(null);
     location.hash = '#/';
   }
 }
@@ -290,6 +333,24 @@ async function onSignOut() {
 const VIEWS = {
   home: () => viewHome(),
   search: (params) => viewSearch(params),
+  'flights/passengers': () => viewPassengers(),
+  'flights/review': () => viewReview(),
+  hotels: (params) => viewHotelSearch(params),
+  'hotels/property': (params) => viewHotelProperty(params),
+  'hotels/guest': () => viewHotelGuest(),
+  'hotels/review': () => viewHotelReview(),
+  'car-rentals': (params) => viewCarSearch(params),
+  'car-rentals/vehicle': (params) => viewCarVehicle(params),
+  'car-rentals/driver': () => viewCarDriver(),
+  'car-rentals/review': () => viewCarReview(),
+  holidays: (params) => viewHolidaySearch(params),
+  'holidays/package': (params) => viewHolidayPackage(params),
+  'holidays/review': (params) => viewHolidayReview(params),
+  cruises: (params) => viewCruiseSearch(params),
+  'cruises/sailing': (params) => viewCruiseSailing(params),
+  'cruises/review': (params) => viewCruiseReview(params),
+  trips: () => viewTrips(),
+  trip: (params) => viewTrip(params),
   'sign-in': viewSignIn,
   'sign-up': viewSignUp,
   recover: viewRecover,
@@ -302,7 +363,8 @@ const VIEWS = {
 
 function render() {
   const route = parseRoute(location.hash);
-  const session = client?.session ? { aal: profile?.aal ?? null, role: profile?.role ?? null, hasFactor: Boolean(profile?.hasFactor) } : null;
+  const signedIn = Boolean(client?.session) || hasDevSession();
+  const session = signedIn ? { aal: profile?.aal ?? null, role: profile?.role ?? null, hasFactor: Boolean(profile?.hasFactor) } : null;
   const decision = accessFor(route, session);
   if (decision.action === 'redirect') {
     location.hash = decision.to;
@@ -318,6 +380,9 @@ function render() {
 }
 
 async function start() {
+  // The API accepts the same signed-in session the account pages use. Nothing is persisted.
+  setTokenSource(() => client?.session?.accessToken ?? null);
+  setRerender(() => render());
   if (client && location.hash.includes('access_token=')) {
     const adopted = client.adoptFromFragment(location.hash);
     if (adopted?.type === 'recovery') recoveryMode = true;

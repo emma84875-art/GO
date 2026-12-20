@@ -8,6 +8,7 @@ import config from '../config.js';
 import { isCurrencyCode } from '../vendor/packages/core/src/money.js';
 import { SupplierUnavailableError } from '../vendor/packages/flights/src/supplier.js';
 import { runFlightSearch } from '../vendor/packages/flights/src/search-service.js';
+import { searchSampleFlights } from './sample-flights.js';
 
 // The browser waits longer than the service waits for the supplier (SEARCH_SUPPLIER_TIMEOUT_MS, 15 s by
 // default). On the free Render plan the service can take a long time to wake, and the supplier wait comes
@@ -113,11 +114,19 @@ const SERVICE_REASONS = new Set([
 
 // The supplier posts the customer's search input (not the supplier request), because the service
 // validates and maps it itself. The request argument from runFlightSearch is not sent.
+const SOURCE_MODES = new Set(['mock', 'sandbox', 'production']);
+
 export function createSearchSupplier({ endpoint, input, mode = 'sandbox', fetchImpl = globalThis.fetch, timeoutMs = SEARCH_TIMEOUT_MS }) {
+  // The source the search service reports for the last successful answer. The label comes from here, so a fixture
+  // result is never shown as a sandbox or live result.
+  let reported = null;
   return {
     name: 'search-service',
     mode,
     capabilities: { holds: false },
+    get reportedSource() {
+      return reported;
+    },
     async search() {
       return (await this.searchDetailed()).offers;
     },
@@ -164,6 +173,9 @@ export function createSearchSupplier({ endpoint, input, mode = 'sandbox', fetchI
       if (!Array.isArray(raw)) {
         throw new SupplierUnavailableError('invalid_response', 'The flight results could not be read.');
       }
+      if (body?.source && SOURCE_MODES.has(body.source.mode)) {
+        reported = { name: typeof body.source.name === 'string' && body.source.name.length <= 60 ? body.source.name : 'search-service', mode: body.source.mode };
+      }
       // One unreadable offer is counted and skipped. It never stops the readable offers from being shown.
       const offers = [];
       const dropped = { invalidCurrency: 0, invalidPrice: 0, malformed: 0, codes: [] };
@@ -183,7 +195,13 @@ export function createSearchSupplier({ endpoint, input, mode = 'sandbox', fetchI
 
 // Runs a validated search through the shared search service. Validation happens inside runFlightSearch,
 // so an invalid search never leaves the page.
-export function searchFlights(input, today, options = {}) {
+export async function searchFlights(input, today, options = {}) {
+  // With no search service connected, labelled sample flights answer the same search through the same pipeline.
+  // A real endpoint always wins, and nothing is sample when SAMPLE_INVENTORY is off.
+  const configuredEndpoint = options.endpoint ?? config.FLIGHT_SEARCH_ENDPOINT ?? null;
+  if (!isUsableEndpoint(configuredEndpoint) && config.SAMPLE_INVENTORY === true) {
+    return searchSampleFlights(input, today);
+  }
   const supplier = createSearchSupplier({
     input,
     endpoint: options.endpoint ?? config.FLIGHT_SEARCH_ENDPOINT ?? null,
@@ -191,5 +209,6 @@ export function searchFlights(input, today, options = {}) {
     fetchImpl: options.fetchImpl,
     timeoutMs: options.timeoutMs,
   });
-  return runFlightSearch(input, today, supplier);
+  const outcome = await runFlightSearch(input, today, supplier);
+  return supplier.reportedSource && outcome.source ? { ...outcome, source: supplier.reportedSource } : outcome;
 }

@@ -3,7 +3,6 @@
 // is unit tested directly.
 
 import { validateSearch, CABIN_CLASSES, CABIN_LABELS } from '../vendor/packages/flights/src/search.js';
-import { findAirport } from '../vendor/packages/flights/src/airports.js';
 
 export { CABIN_CLASSES, CABIN_LABELS };
 
@@ -26,13 +25,8 @@ export const SEARCH_KEYS = ['trip', 'from', 'to', 'depart', 'return', 'legs', 'a
 export const MAX_URL_LEGS = 12;
 export const OPTION_KEYS = ['sort', 'stops', 'dep', 'airline', 'bags'];
 
-// The calendar date in Lagos, the home market. Dates are compared as YYYY-MM-DD strings.
-export function todayInLagos(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' })
-    .formatToParts(now);
-  const pick = (type) => parts.find((part) => part.type === type).value;
-  return `${pick('year')}-${pick('month')}-${pick('day')}`;
-}
+// The Lagos calendar date lives in lagos-date.js (no imports, so it is safe in the sample module). Re-exported here.
+export { todayInLagos } from './lagos-date.js';
 
 // Whole numbers only. Anything else becomes NaN, which the shared validator refuses with a clear message.
 function wholeNumber(value, fallback) {
@@ -137,10 +131,7 @@ export function searchHash(params, changes = {}) {
   return `#/search?${next.toString()}`;
 }
 
-export function airportLabel(iata) {
-  const airport = findAirport(iata);
-  return airport ? `${airport.city} (${airport.iata})` : iata;
-}
+export { airportLabel } from './airports.js';
 
 export function hasDates(params) {
   if (params.trip === 'multi_city') return Boolean(params.legs);

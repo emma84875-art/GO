@@ -13,11 +13,18 @@
 // FLIGHT_SEARCH_MODE: the label the results carry, 'sandbox' or 'production' (the server confirms it).
 // SUPPORT_EMAIL and SUPPORT_PHONE: published support details. Null until the owner supplies them.
 // They are never invented; the page says the details are not yet published while they are null.
+// API_BASE_URL: the absolute https address of the GO API. Null here: the browser shows sample inventory, and booking is unavailable.
+// DEVELOPMENT_JOURNEY: must stay false in source.
+// SAMPLE_INVENTORY: true shows labelled simulated flights, hotels and car rentals where a live service is not connected.
+// Bookings stay unavailable in every case.
 export default {
+  API_BASE_URL: null,
+  DEVELOPMENT_JOURNEY: false,
   SUPABASE_URL: 'https://gghsvzighgqqamibjywu.supabase.co',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_n0jNAMww8t8H52CVVAHaGg_Bn0xMuCZ',
   FLIGHT_SEARCH_ENDPOINT: null,
   FLIGHT_SEARCH_MODE: 'sandbox',
   SUPPORT_EMAIL: null,
   SUPPORT_PHONE: null,
+  SAMPLE_INVENTORY: true,
 };

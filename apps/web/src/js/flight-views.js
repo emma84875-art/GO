@@ -1,7 +1,7 @@
 // Flight discovery views: the homepage, the search form and the results. Plain DOM, text via textContent.
 //
-// Nothing here books, pays, issues tickets or collects passport details. The booking button is shown
-// disabled, so the customer can see what comes next without a path to pay.
+// Search results and the first step of booking. Choosing a fare starts the traveller and review steps (booking-views.js).
+// Nothing here takes payment, books with an airline, issues tickets or collects passport details.
 
 import config from '../config.js';
 import { el } from './dom.js';
@@ -21,7 +21,8 @@ import {
   validateInput,
 } from './flight-logic.js';
 import { airlinesIn, buildResultCards } from './flight-view.js';
-import { searchAirports } from '../vendor/packages/flights/src/airports.js';
+import { chooseFare } from './booking-views.js';
+import { airportTitle, loadAirportLabels, rememberAirports, searchAirports } from './airports.js';
 import { CABIN_CLASSES, CABIN_LABELS, MAX_TRAVELLERS } from '../vendor/packages/flights/src/search.js';
 
 const CACHE_LIMIT = 20;
@@ -72,6 +73,13 @@ function fieldBlock(id, labelText, control, extra = []) {
   return { error, element: el('div', { class: 'field' }, [el('label', { for: id, text: labelText }), control, ...extra, error]) };
 }
 
+// What a customer is told when airport search fails. A build with no API address is not a network fault.
+export function airportSearchMessage(error) {
+  if (error?.code === 'not_connected') return 'Airport search is not connected in this version of GO. Type a city or code once the service is connected.';
+  if (error?.status === 503) return 'Airport search is not available right now.';
+  return 'We could not search airports. Check your connection and try again.';
+}
+
 // Airport picker: an accessible combobox with a listbox. Keyboard: arrows move, Enter chooses, Escape closes.
 function airportField(id, labelText, code) {
   const listId = `${id}-options`;
@@ -93,6 +101,11 @@ function airportField(id, labelText, code) {
     input.value = airportLabel(code);
     input.dataset.iata = code;
   }
+  if (code) {
+    loadAirportLabels([code]).then(() => {
+      if (input.dataset.iata === code) input.value = airportLabel(code);
+    });
+  }
   const list = el('ul', { id: listId, role: 'listbox', class: 'options', hidden: true, 'aria-label': `${labelText} airports` });
   let options = [];
   let active = -1;
@@ -113,18 +126,32 @@ function airportField(id, labelText, code) {
     else input.removeAttribute('aria-activedescendant');
   }
   function choose(airport) {
-    input.value = `${airport.city} (${airport.iata})`;
+    input.value = airportTitle(airport);
     input.dataset.iata = airport.iata;
     close();
   }
-  function show(query) {
-    options = searchAirports(query);
+  // Suggestions come from the API. Requests are debounced, and a stale answer never overwrites a newer one.
+  const status = el('p', { id: `${id}-status`, class: 'help', role: 'status', 'aria-live': 'polite', hidden: true });
+  const say = (text) => {
+    status.textContent = text;
+    status.hidden = !text;
+  };
+  const clearOptions = () => {
+    options = [];
+    list.replaceChildren();
+    list.hidden = true;
+    setExpanded(false);
+    active = -1;
+  };
+  let timer = null;
+  let attempt = 0;
+  function renderOptions(answer) {
     list.replaceChildren(...options.map((airport, index) => el('li', {
       id: `${listId}-${index}`,
       role: 'option',
       class: 'option',
       'aria-selected': 'false',
-      text: `${airport.city} (${airport.iata}), ${airport.name}`,
+      text: `${airportTitle(airport)}, ${airport.name}${airport.country?.name ? `, ${airport.country.name}` : ''}`,
       onmousedown: (event) => {
         event.preventDefault();
         choose(airport);
@@ -133,6 +160,33 @@ function airportField(id, labelText, code) {
     active = -1;
     list.hidden = options.length === 0;
     setExpanded(options.length > 0);
+    if (answer.total === 0) say('No scheduled commercial airport matches. Try a city, airport name, country or three-letter code.');
+    else if (answer.truncated) say(`Showing ${answer.shown} of ${answer.total} matches. Type more to narrow the list.`);
+    else say(`${answer.total} ${answer.total === 1 ? 'match' : 'matches'}.`);
+  }
+  function show(query) {
+    clearTimeout(timer);
+    const q = query.trim();
+    if (q === '') {
+      clearOptions();
+      say('');
+      return;
+    }
+    const current = ++attempt;
+    say('Searching airports…');
+    timer = setTimeout(async () => {
+      try {
+        const answer = await searchAirports(q);
+        if (current !== attempt) return;
+        rememberAirports(answer.results);
+        options = answer.results;
+        renderOptions(answer);
+      } catch (error) {
+        if (current !== attempt) return;
+        clearOptions();
+        say(airportSearchMessage(error));
+      }
+    }, 200);
   }
 
   input.addEventListener('input', () => {
@@ -156,15 +210,15 @@ function airportField(id, labelText, code) {
   });
   input.addEventListener('blur', close);
 
-  // An airport counts if it was chosen from the list, or typed as a three-letter IATA code. The code is checked
-  // for format only, because the suggestion list is limited development data, not every airport.
+  // An airport counts if it was chosen from the list, or typed as a three-letter IATA code. The code is checked for
+  // format here; the search and the booking services decide whether it is a commercial airport.
   const read = () => {
     if (input.dataset.iata) return input.dataset.iata;
     const typed = input.value.trim().toUpperCase();
     return /^[A-Z]{3}$/.test(typed) ? typed : '';
   };
 
-  const help = el('p', { id: helpId, class: 'help', text: 'Suggestions come from limited development data, not a full airport list. You can search by city, airport name, code or country, or type any valid three-letter IATA airport code.' });
+  const help = el('p', { id: helpId, class: 'help', text: 'Search by city, airport name, country or three-letter code. Only scheduled commercial airports are listed.' });
   const error = el('p', { id: `${id}-error`, class: 'field-error', hidden: true });
   return {
     input,
@@ -177,6 +231,7 @@ function airportField(id, labelText, code) {
       el('label', { for: id, text: labelText }),
       el('div', { class: 'combo' }, [input, list]),
       help,
+      status,
       error,
     ]),
   };
@@ -409,7 +464,7 @@ function anyExcluded(excluded) {
 function sourceNote(source) {
   if (source.mode === 'production') return notice('Live results from the flight supplier. Prices can change until you book.');
   if (source.mode === 'sandbox') return notice('Sandbox results. These are supplier test fares, not live fares, and cannot be booked in this build.', 'warning');
-  return notice('Development fixture. These are not real flights.', 'warning');
+  return notice('Sample flights. Times, fares and seats are simulated, not live. Nothing is booked.', 'warning');
 }
 
 function toolbar(offers, options, params) {
@@ -463,7 +518,7 @@ function journeyNode(label, journey) {
   ]);
 }
 
-function cardNode(card) {
+function cardNode(card, onSelect) {
   return el('li', { class: 'card flight' }, [
     el('div', { class: 'flight-main' }, card.journeys.map((journey) => journeyNode(journey.label, journey.view))),
     el('div', { class: 'flight-side' }, [
@@ -481,14 +536,26 @@ function cardNode(card) {
         el('summary', { text: 'Refunds, changes and restrictions' }),
         el('ul', {}, card.conditions.map((line) => el('li', { text: line }))),
       ]),
-      el('button', { type: 'button', class: 'primary', disabled: true, text: 'Booking is not available yet' }),
-      el('p', { class: 'help', text: 'GO does not take payment or issue tickets in this build.' }),
+      el('button', {
+        type: 'button',
+        class: 'primary',
+        disabled: !config.API_BASE_URL && !config.SAMPLE_INVENTORY,
+        text: config.API_BASE_URL || config.SAMPLE_INVENTORY ? 'Select this fare' : 'Booking is not connected in this build',
+        onclick: () => onSelect(card.id),
+      }),
+      el('p', {
+        class: 'help',
+        text: config.API_BASE_URL
+          ? 'Your price is held for 15 minutes. Nothing is paid and the airline has not confirmed a booking.'
+          : 'Sample price only. No seat is held, nothing is paid and no ticket is issued in this build.',
+      }),
     ]),
   ]);
 }
 
 function resultsBlock(outcome, options, params) {
   const model = buildResultCards(outcome.offers, options, params.trip, DISPLAY_CURRENCY);
+  const search = inputFromParams(params);
   const nodes = [sourceNote(outcome.source), ...exclusionNotices(outcome.excluded), toolbar(outcome.offers, options, params)];
   nodes.splice(1, 0, notice('Each fare is shown in the currency the airline sells it in. GO does not convert prices, so no fare is converted to another currency.'));
   if (model.mixedCurrencies) {
@@ -506,7 +573,7 @@ function resultsBlock(outcome, options, params) {
       text: 'Clear the filters',
     })]));
   } else {
-    nodes.push(el('ol', { class: 'cards', 'aria-label': 'Flight results' }, model.cards.map(cardNode)));
+    nodes.push(el('ol', { class: 'cards', 'aria-label': 'Flight results' }, model.cards.map((card) => cardNode(card, (offerId) => chooseFare(search, offerId)))));
   }
   return nodes;
 }
@@ -537,7 +604,7 @@ function paint(results, outcome, params, retry) {
         el('h2', { text: 'No flights found' }),
         el('p', { text: 'No flights match these details. Try another date, a nearby airport or a different cabin.' }),
         ...(outcome.source?.mode === 'mock'
-          ? [el('p', { class: 'help', text: 'These results come from a development fixture that covers only a few routes. No flights here does not mean the route is unavailable.' })]
+          ? [el('p', { class: 'help', text: 'These sample flights cover only a few routes. No sample flights here does not mean the route is unavailable.' })]
           : []),
       ]));
     case 'unavailable':
@@ -617,6 +684,10 @@ function supportBlock() {
 }
 
 export function viewHome() {
+  // Labels for the popular destinations arrive from the catalogue after the page is drawn. Refresh their text when they do.
+  loadAirportLabels(POPULAR_DESTINATIONS).then(() => {
+    for (const link of document.querySelectorAll('a.destination[data-iata]')) link.textContent = airportLabel(link.dataset.iata);
+  });
   const today = todayInLagos();
   const form = buildSearchForm(inputFromParams({ from: 'LOS', trip: 'one_way' }), { today, compact: true });
   return el('div', { class: 'home' }, [
@@ -642,7 +713,7 @@ export function viewHome() {
     el('section', { class: 'destinations', 'aria-labelledby': 'destinations-title' }, [
       el('h2', { id: 'destinations-title', text: 'Popular destinations from Lagos' }),
       el('ul', { class: 'destination-list' }, POPULAR_DESTINATIONS.map((code) => el('li', {}, [
-        el('a', { class: 'destination', href: `#/search?trip=one_way&from=LOS&to=${code}`, text: `${airportLabel(code)}` }),
+        el('a', { class: 'destination', 'data-iata': code, href: `#/search?trip=one_way&from=LOS&to=${code}`, text: airportLabel(code) }),
       ]))),
       el('p', { class: 'help', text: 'Choose a destination to start a search. Dates are still needed before any flights are shown.' }),
     ]),
