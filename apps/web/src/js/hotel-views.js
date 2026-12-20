@@ -1,6 +1,6 @@
 // Hotel views: search with filters and sorting, property details with room selection, the lead guest, the quote review with
 // its price breakdown and cancellation policy, booking, and the trip view with supported cancellation. Plain DOM, text via
-// textContent. Every room, price and status comes from the API. Every hotel result says it is a development fixture.
+// textContent. Every room, price and status comes from the API. Every hotel result says it is sample inventory.
 //
 // Truthful status: a room is held for 15 minutes. This build takes no payment, does not confirm rooms with a property and
 // sends nothing to a hotel. Each view says so.
@@ -724,7 +724,7 @@ const HOTEL_HEADINGS = {
 
 export function hotelTripCard(trip) {
   return el('li', { class: 'card trip-card hotel-trip-card' }, [
-    el('p', { class: 'flag', text: 'Hotel · development fixture' }),
+    el('p', { class: 'flag', text: 'Hotel · sample' }),
     el('h2', {}, [link(`#/trip?id=${encodeURIComponent(trip.id)}`, trip.property.name)]),
     el('p', { text: HOTEL_HEADINGS[trip.status] ?? 'Status not available in this build' }),
     el('p', { class: 'help', text: `${dateLabel(trip.stay.checkIn)} to ${dateLabel(trip.stay.checkOut)} · ${guestsWord(trip.stay.adults, trip.stay.childAges.length)}` }),
@@ -764,7 +764,7 @@ function cancelControl(trip, onCancelled) {
 export function hotelTripNode(trip, onChanged = () => {}) {
   const lapsed = trip.status === 'expired';
   const node = el('div', { class: 'trip' }, [
-    el('p', { class: 'flag', text: 'Hotel · development fixture' }),
+    el('p', { class: 'flag', text: 'Hotel · sample' }),
     el('h1', { text: HOTEL_HEADINGS[trip.status] ?? 'Status not available in this build' }),
     notice(trip.statusReason, lapsed ? 'warning' : 'info'),
     fixtureNotice(),

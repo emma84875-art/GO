@@ -83,7 +83,8 @@ export function viewHolidaySearch(params = {}) {
   const destination = el('input', { id: 'holiday-destination', name: 'destination', type: 'text', autocomplete: 'off', value: values.destination, required: true, 'aria-describedby': 'holiday-destination-error' });
   const start = el('input', { id: 'holiday-start', name: 'start', type: 'date', min: today, value: values.start, required: true, 'aria-describedby': 'holiday-start-error' });
   const travellers = el('input', { id: 'holiday-travellers', name: 'travellers', type: 'number', inputmode: 'numeric', min: '1', max: '9', value: values.travellers, 'aria-describedby': 'holiday-travellers-error' });
-  const sort = el('select', { id: 'holiday-sort', name: 'sort' }, Object.entries(HOLIDAY_SORTS).map(([value, label]) =>
+  // Changing the order re-runs a search that is already complete, so the list changes at once.
+  const sort = el('select', { id: 'holiday-sort', name: 'sort', onchange: () => { if (destination.value.trim() && start.value) form.requestSubmit(); } }, Object.entries(HOLIDAY_SORTS).map(([value, label]) =>
     el('option', { value, text: label, selected: value === values.sort })));
 
   const errorSlot = el('div', { role: 'group', 'aria-label': 'Search problems' });

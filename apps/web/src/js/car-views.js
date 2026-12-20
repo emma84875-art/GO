@@ -245,7 +245,7 @@ function filterBar(params) {
 function vehicleCard(item, params) {
   const href = carHash('car-rentals/vehicle', { ...searchParamsOf(params), model: item.modelId });
   return el('li', { class: 'card car-card' }, [
-    el('p', { class: 'flag', text: `${CATEGORY_LABELS[item.category] ?? item.category} · development fixture` }),
+    el('p', { class: 'flag', text: `${CATEGORY_LABELS[item.category] ?? item.category} · sample` }),
     el('h2', {}, [link(href, item.name)]),
     el('p', { class: 'help', text: `${item.transmission === 'automatic' ? 'Automatic' : 'Manual'} · ${item.seats} seats · ${item.luggage} bags · ${item.doors} doors` }),
     el('p', {}, [
@@ -553,7 +553,7 @@ function breakdownNode(lines, currency) {
 function quoteNode(quote, sel, onBook) {
   const rental = quote.rental;
   return el('div', { class: 'card car-quote' }, [
-    el('p', { class: 'flag', text: quote.status === 'sample' ? 'Sample price · not held' : 'Held for 15 minutes · development fixture' }),
+    el('p', { class: 'flag', text: quote.status === 'sample' ? 'Sample price · not held' : 'Held for 15 minutes' }),
     el('h2', { text: rental.modelName }),
     el('p', { class: 'help', text: `${rental.pickupLocation}: ${branchTimeText(rental.pickupLocal)}. Return to ${rental.returnLocation}: ${branchTimeText(rental.returnLocal)}.` }),
     breakdownNode(quote.breakdown, quote.currency),
@@ -580,6 +580,8 @@ export function viewCarReview() {
     return page;
   }
   page.append(el('p', { class: 'help', text: `${sel.vehicle.name} · ${sel.drivers.length} ${sel.drivers.length === 1 ? 'driver' : 'drivers'}` }));
+  const lead = sel.drivers[0];
+  if (lead?.firstName) page.append(el('p', { class: 'help', text: `Lead renter: ${lead.firstName} ${lead.lastName}` }));
   if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
@@ -651,7 +653,7 @@ function createBooking(body) {
 export function carTripCard(trip) {
   const place = trip.rental.pickupLocation ?? 'Car rental';
   return el('li', { class: 'card trip-card car-trip-card' }, [
-    el('p', { class: 'flag', text: 'Car rental · development fixture' }),
+    el('p', { class: 'flag', text: 'Car rental · sample' }),
     el('h2', {}, [link(`#/trip?id=${encodeURIComponent(trip.id)}`, `${trip.rental.modelName ?? 'Vehicle'} from ${place}`)]),
     el('p', { text: TRIP_HEADINGS[trip.status] ?? 'Status not available in this build' }),
     el('p', { class: 'help', text: `${calendarDate(trip.rental.pickupLocal.date)} to ${calendarDate(trip.rental.returnLocal.date)} · ${trip.driverCount} ${trip.driverCount === 1 ? 'driver' : 'drivers'}` }),

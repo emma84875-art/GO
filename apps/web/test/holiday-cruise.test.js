@@ -191,3 +191,26 @@ describe('simulated catalogue', () => {
     assert.doesNotMatch(text, /confirmation|booking ref|PNR|ticket number/i);
   });
 });
+
+// The sample catalogue has one sailing per port, so the sort orders are checked here on a set of test sailings.
+describe('cruise sort orders', () => {
+  const sailing = (id, nights, perPersonNaira) => ({
+    id, name: id, line: 'Test line', departurePort: 'Testport', departureCountry: 'Testland', ports: ['Testport'], nights, cabins: [{ category: 'Inside', perPersonNaira, availability: 'Available' }],
+  });
+  const sailings = [sailing('C', 10, 2000000), sailing('A', 4, 1000000), sailing('B', 7, 1500000)];
+
+  test('lowest price orders by the cheapest cabin, ascending', () => {
+    const ids = searchCruises(sailings, { port: 'Testport', sort: 'price_asc' }).map((s) => s.id);
+    assert.deepEqual(ids, ['A', 'B', 'C']);
+  });
+
+  test('highest price orders by the cheapest cabin, descending', () => {
+    const ids = searchCruises(sailings, { port: 'Testport', sort: 'price_desc' }).map((s) => s.id);
+    assert.deepEqual(ids, ['C', 'B', 'A']);
+  });
+
+  test('shortest first orders by nights, then price', () => {
+    const ids = searchCruises(sailings, { port: 'Testport', sort: 'duration_asc' }).map((s) => s.id);
+    assert.deepEqual(ids, ['A', 'B', 'C']);
+  });
+});

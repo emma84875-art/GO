@@ -86,9 +86,10 @@ export function viewCruiseSearch(params = {}) {
 
   const port = el('input', { id: 'cruise-port', name: 'port', type: 'text', autocomplete: 'off', value: values.port, required: true });
   const start = el('input', { id: 'cruise-start', name: 'start', type: 'date', min: today, value: values.start, required: true });
-  const nights = el('select', { id: 'cruise-nights', name: 'nights' }, Object.entries(NIGHT_BANDS).map(([value, band]) =>
+  const applyAtOnce = () => { if (port.value.trim() && start.value) form.requestSubmit(); };
+  const nights = el('select', { id: 'cruise-nights', name: 'nights', onchange: applyAtOnce }, Object.entries(NIGHT_BANDS).map(([value, band]) =>
     el('option', { value, text: band.label, selected: value === values.nights })));
-  const sort = el('select', { id: 'cruise-sort', name: 'sort' }, Object.entries(CRUISE_SORTS).map(([value, label]) =>
+  const sort = el('select', { id: 'cruise-sort', name: 'sort', onchange: applyAtOnce }, Object.entries(CRUISE_SORTS).map(([value, label]) =>
     el('option', { value, text: label, selected: value === values.sort })));
   const errorSlot = el('div', { role: 'group', 'aria-label': 'Search problems' });
 

@@ -63,15 +63,16 @@ function localStamp(utc, zone = LAGOS) {
   }
 }
 
-function journeyLabel(index, count) {
+function journeyLabel(index, count, tripType) {
   if (count === 1) return 'Your flight';
-  if (count === 2) return index === 0 ? 'Outbound' : 'Return';
+  // Only a round trip has an outbound and a return. Two legs of a multi-city trip are journeys in order.
+  if (count === 2 && tripType !== 'multi_city') return index === 0 ? 'Outbound' : 'Return';
   return `Journey ${index + 1}`;
 }
 
-function itineraryNode(journeys) {
+function itineraryNode(journeys, tripType) {
   return el('div', { class: 'itinerary' }, (journeys ?? []).map((segments, index) => el('section', { class: 'journey-summary' }, [
-    el('h3', { text: journeyLabel(index, journeys.length) }),
+    el('h3', { text: journeyLabel(index, journeys.length, tripType) }),
     el('ul', {}, segments.map((segment) => el('li', {
       text: `${segment.origin} to ${segment.destination}, ${segment.carrier} ${segment.flightNumber}. Departs ${localStamp(segment.departureUtc, segment.departureTimeZone)}, arrives ${localStamp(segment.arrivalUtc, segment.arrivalTimeZone)}.`,
     }))),
@@ -86,7 +87,7 @@ function passengerList(passengers) {
 
 function sourceNotice(source) {
   if (source?.isFixture) {
-    return notice('This is a development fixture, not a live fare. It is not a real airline booking, and nothing is sent to an airline.', 'warning');
+    return notice('This is a sample price, not a live fare. It is not a real airline booking, and nothing is sent to an airline.', 'warning');
   }
   return null;
 }
@@ -260,7 +261,7 @@ function quoteNode(quote, sel, onBook) {
       : held
         ? notice(`Held until ${localStamp(quote.expiresAtUtc, LAGOS)} (Lagos time). If the hold ends, search again for current prices.`)
         : notice('The price hold has ended. Search again for current prices.', 'warning'),
-    itineraryNode(quote.itinerary),
+    itineraryNode(quote.itinerary, sel.search?.tripType),
     el('h2', { text: 'Travellers' }),
     passengerList(sel.passengers),
     el('h2', { text: 'Price breakdown' }),
