@@ -17,3 +17,6 @@ coverage/
 
 # Scratch folders created by scripts/migrate.test.mjs; removed by the test, never committed.
 .migrate-test-*/
+
+# Sub-agent worktrees created by the editor; each is a full nested repo copy, never committed.
+.claude/worktrees/
