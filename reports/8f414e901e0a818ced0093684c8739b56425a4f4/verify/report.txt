@@ -1,0 +1,46 @@
+CONTEXT node=v22.23.4 npm=10.9.9 psql=psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)
+CONTEXT server=17.12 (Debian 17.12-1.pgdg13+1) ssl=t
+CONTEXT pg_dependency=8.23.1
+PASS  clean-install
+PASS  lock-pins-exact-pg
+PASS  unit-tests
+PASS  migrate-apply-fresh
+PASS  migrate-idempotent
+PASS  migrate-check
+INFO  migrate-apply output: {"mode":"apply","applied":["20261112000000_initial_schema.sql","20261119000000_phase14_security.sql","20261119120000_function_hardening.sql","20261122000000_auth_roles_and_mfa.sql","20261122130000_trigger_privileges.sql","20261122150000_super_admin_mfa_reset.sql","20261126000000_booking_lifecycle.sq
+PASS  db-suite
+FAIL  adapter-integration (see logs/adapter-integration.log, last lines below)
+            ---
+            duration_ms: 4.478504
+            type: 'test'
+            ...
+          # Subtest: the pool connection is encrypted (pg_stat_ssl reports ssl for the backend)
+          ok 3 - the pool connection is encrypted (pg_stat_ssl reports ssl for the backend)
+            ---
+            duration_ms: 1.887134
+            type: 'test'
+            ...
+          1..3
+      ok 8 - verified TLS
+        ---
+        duration_ms: 12.027961
+        type: 'suite'
+        ...
+      1..8
+      # tests 20
+      # suites 8
+      # pass 19
+      # fail 1
+      # cancelled 0
+      # skipped 0
+      # todo 0
+      # duration_ms 1124.234599
+PASS  migrate-for-api
+PASS  psql-absent-from-path
+PASS  worker-without-psql
+PASS  api-start-health-shutdown
+PASS  runtime-free-of-psql
+PASS  frontend-build-and-search
+DONE failed=1
+PASS  docker-build
+PASS  docker-api-health (migrations applied, /health ok)
