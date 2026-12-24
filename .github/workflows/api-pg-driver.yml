@@ -13,8 +13,20 @@ permissions:
   contents: write
 
 jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      has_lock: ${{ steps.check.outputs.has_lock }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          if [[ -f apps/api/package-lock.json ]]; then echo "has_lock=true" >> "$GITHUB_OUTPUT"; else echo "has_lock=false" >> "$GITHUB_OUTPUT"; fi
+
   resolve-lock:
-    if: ${{ hashFiles('apps/api/package-lock.json') == '' }}
+    needs: gate
+    if: ${{ needs.gate.outputs.has_lock == 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -40,7 +52,8 @@ jobs:
         run: bash scripts/ci/publish-report.sh "$RUNNER_TEMP/out" resolve
 
   verify:
-    if: ${{ hashFiles('apps/api/package-lock.json') != '' }}
+    needs: gate
+    if: ${{ needs.gate.outputs.has_lock == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
