@@ -74,6 +74,23 @@ jobs:
       - name: Clean dependency install for the API
         run: cd apps/api && npm ci --no-audit --no-fund
 
+      - name: Record the pg publish time and check it is at least 14 days old
+        run: |
+          mkdir -p "$RUNNER_TEMP/report"
+          node -e "
+            const l = require('./apps/api/package-lock.json');
+            const want = l.packages['node_modules/pg'].version;
+            require('child_process').execFile('npm', ['view', 'pg@' + want, 'time', '--json'], (err, out) => {
+              if (err) { console.log('FAIL  pg-release-age (npm view failed)'); process.exitCode = 1; return; }
+              const times = JSON.parse(out);
+              const t = new Date(times[want]);
+              const days = (Date.now() - t.getTime()) / 86400000;
+              const line = (days >= 14 ? 'PASS' : 'FAIL') + '  pg-release-age ' + want + ' published ' + t.toISOString() + ' (' + days.toFixed(1) + ' days old)';
+              console.log(line);
+              require('fs').writeFileSync(process.env.RUNNER_TEMP + '/report/pg-release-age.txt', line + '\\n');
+            });
+          "
+
       - name: Create TLS material and start PostgreSQL 17 with SSL
         run: |
           TLS="$RUNNER_TEMP/tls"
