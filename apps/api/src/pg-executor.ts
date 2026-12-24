@@ -7,9 +7,10 @@
 //   - the return value is the unaligned, tuples-only text (formatResults), trimmed;
 //   - an error carries the SQLSTATE as `code`, or 'database_error' when there is none (ledgerErrorFrom).
 //
-// One difference, to be verified by the parity and transaction tests: a call with several statements runs as one
-// implicit transaction (simple query protocol). psql ran each statement in autocommit. Within a single call, a failure
-// now rolls back the earlier statements of that call too.
+// Atomic execution is the contract of this executor (see SqlExecutor in packages/operations/src/sql-executor.ts). A call
+// with several statements runs as one implicit transaction under the simple query protocol, so a failure rolls back the
+// earlier statements of that call too. This differs from the psql executor it replaced, which autocommitted each
+// statement. That difference is intentional and tested (executor-compat.integration.test.ts).
 
 import type { SqlExecutor } from '../../../packages/operations/src/sql-executor.ts';
 import { formatResults, ledgerErrorFrom, type TextResult } from '../../../packages/operations/src/sql-result-format.ts';

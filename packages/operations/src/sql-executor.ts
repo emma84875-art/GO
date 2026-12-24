@@ -21,6 +21,10 @@
 
 import { spawn } from 'node:child_process';
 
+// CONTRACT. A call is atomic: every statement in one call commits together, or none of them does. The pooled executor
+// (apps/api/src/pg-executor.ts) guarantees this, and callers may rely on it. The test-only psqlExecutor below does NOT:
+// psql autocommits each statement, so statements before a failing one stay committed. The regression tests in
+// apps/api/test/executor-compat.integration.test.ts record that difference.
 export type SqlExecutor = (sql: string) => Promise<string>;
 
 // `code` is the SQLSTATE when the database raised the error (for example '23514' for check_violation), so a caller can

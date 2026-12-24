@@ -5,7 +5,9 @@ import { StoreRefusalError } from './json-store.ts';
 const json = (status: number, body: unknown): RouteResult => ({ status, body });
 
 export function refusalResponse(error: unknown): RouteResult {
-  if (!(error instanceof StoreRefusalError)) return json(500, { error: 'internal_error' });
+  // Anything that is not a refusal is an unexpected failure. It is rethrown so the HTTP server answers with its generic 500
+  // and reports the failure to the internal-error hook (error-log.ts). It is never turned into a 500 here, which would skip that.
+  if (!(error instanceof StoreRefusalError)) throw error;
   switch (error.refusal) {
     case 'not_found':
       return json(404, { status: 'not_found', message: 'We could not find that.' });

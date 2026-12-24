@@ -103,9 +103,36 @@ api_smoke() {
   if [[ "$ok" != 1 ]]; then echo 'health did not return ok'; cat "$LOGS/api.log"; return 1; fi
   if [[ "$code" != 0 ]]; then echo "api exit status $code"; cat "$LOGS/api.log"; return 1; fi
   if grep -qi 'psql' "$LOGS/api.log"; then echo 'api log mentions psql'; return 1; fi
+  if ! grep -q '"event":"database_check","result":"ok"' "$LOGS/api.log"; then echo 'the start-up database check did not run'; return 1; fi
   return 0
 }
 step api-start-health-shutdown api_smoke
+
+# Fail-closed start-up: the API must exit non-zero, promptly, and print no secret, when the database check fails.
+# Each run is wrapped in timeout 60 so a hang is a failure, not a stuck job (timeout exits 124).
+startup_must_fail() {
+  local label="$1" secret="$2"; shift 2
+  local out="$LOGS/$label.run.log" code=0
+  timeout 60 "$@" > "$out" 2>&1 || code=$?
+  if [[ "$code" == 0 || "$code" == 124 ]]; then echo "exit status $code (expected a prompt non-zero exit)"; return 1; fi
+  if grep -q '"event":"started"' "$out"; then echo 'the API started listening despite the failed check'; return 1; fi
+  if [[ -n "$secret" ]] && grep -qF -- "$secret" "$out"; then echo 'the start-up output contains a secret'; return 1; fi
+  if grep -qi 'password authentication\|select 1' "$out"; then echo 'driver or SQL text reached the start-up output'; return 1; fi
+  return 0
+}
+startup_invalid_credentials() {
+  local wrong="wrong-$(openssl rand -hex 12)"
+  startup_must_fail startup-invalid-credentials "$wrong" \
+    "${app_env[@]}" PGPASSWORD="$wrong" PORT=3996 PGDATABASE="$API_DB" node "${NODE_FLAGS[@]}" apps/api/src/main.ts || return 1
+  grep -q 'SQLSTATE 28P01' "$LOGS/startup-invalid-credentials.run.log" || { echo 'the failure did not name SQLSTATE 28P01'; return 1; }
+}
+startup_db_unavailable() {
+  startup_must_fail startup-db-unavailable "" \
+    "${app_env[@]}" PGPORT=1 PORT=3995 PGDATABASE="$API_DB" node "${NODE_FLAGS[@]}" apps/api/src/main.ts || return 1
+  grep -q 'no SQLSTATE' "$LOGS/startup-db-unavailable.run.log" || { echo 'the failure did not report the connection category'; return 1; }
+}
+step startup-invalid-credentials startup_invalid_credentials
+step startup-db-unavailable startup_db_unavailable
 
 # ---- 7. the runtime files never start psql or import the test helper
 runtime_free_of_psql() {

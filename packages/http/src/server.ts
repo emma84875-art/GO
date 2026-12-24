@@ -17,6 +17,7 @@
 
 import { createServer as createHttpServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { randomUUID } from 'node:crypto';
 
 import { corsDecision, validateAllowedOrigins } from './cors.ts';
 import { csrfDecision } from './csrf.ts';
@@ -29,6 +30,10 @@ export type ServerConfig = {
   readonly maxBodyBytes: number;
   readonly rateLimit: { readonly limit: number; readonly windowSeconds: number };
   readonly sessionCookieName: string;
+  // Called for every 500 the server sends for an unexpected failure, with a correlation ID that is also sent to the client
+  // in the X-Request-Id header. `error` is undefined when the failure was an invalid route result rather than a thrown error.
+  // The server never logs the error itself. The hook must not log messages, SQL, tokens or request data (see error-log.ts).
+  readonly onInternalError?: (event: { readonly requestId: string; readonly error: unknown }) => void;
 };
 
 export type RouteContext = {
@@ -294,22 +299,36 @@ export function createServer(config: ServerConfig, routes: readonly Route[]): Se
         clientIp,
         idempotencyKey: singleHeader(req.headers['idempotency-key']),
       });
-    } catch {
-      // No message, no stack. The error is not logged here because it may carry request data.
-      send(res, 500, common, { error: 'internal_error' });
+    } catch (error) {
+      internalError(res, common, error);
       return;
     }
     if (!Number.isInteger(result.status) || result.status < 200 || result.status > 599) {
-      send(res, 500, common, { error: 'internal_error' });
+      internalError(res, common, undefined);
       return;
     }
     send(res, result.status, common, result.body);
   };
 
+  // A 500 for an unexpected failure. The body is the same generic answer for every failure. The correlation ID goes in
+  // a header only, so support can quote it and the matching log line can be found.
+  const internalError = (res: ServerResponse, headers: Record<string, string>, error: unknown): void => {
+    const requestId = randomUUID();
+    try {
+      config.onInternalError?.({ requestId, error });
+    } catch {
+      // A failing log sink must not change the response.
+    }
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    send(res, 500, { ...headers, 'X-Request-Id': requestId }, { error: 'internal_error' });
+  };
+
   return createHttpServer((req: IncomingMessage, res: ServerResponse) => {
-    handle(req, res).catch(() => {
-      if (!res.headersSent) send(res, 500, { ...baseHeaders, Vary: 'Origin' }, { error: 'internal_error' });
-      else res.destroy();
+    handle(req, res).catch((error: unknown) => {
+      internalError(res, { ...baseHeaders, Vary: 'Origin' }, error);
     });
   });
 }

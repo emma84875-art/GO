@@ -40,6 +40,7 @@ import { hotelRoutes, hotelTripView } from './hotel-app.ts';
 import { AirportStore } from './airport-store.ts';
 import { airportRoutes } from './airport-app.ts';
 import { refusalResponse } from './http-refusals.ts';
+import { internalErrorLogger, stderrSink, type LogSink } from './error-log.ts';
 import { localDate, todayInLagos } from './business-date.ts';
 
 export { todayInLagos, localDate };
@@ -61,6 +62,8 @@ export interface ApiOptions {
   // Replaces the configured supplier. Tests use it; production never sets it.
   readonly supplier?: FlightSupplier;
   readonly now?: () => Date;
+  // Receives one structured line per unexpected 5xx. Production writes to stderr; tests capture it.
+  readonly log?: LogSink;
 }
 
 type Body = Record<string, unknown>;
@@ -427,6 +430,7 @@ export function createApiServer(options: ApiOptions): Server {
       maxBodyBytes: config.maxBodyBytes,
       rateLimit: config.rateLimit,
       sessionCookieName: 'go_api_session',
+      onInternalError: internalErrorLogger(options.log ?? stderrSink),
     },
     routes,
   );
