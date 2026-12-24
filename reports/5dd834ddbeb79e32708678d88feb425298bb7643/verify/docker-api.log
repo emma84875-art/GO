@@ -1,0 +1,1 @@
+migrate: 20261112000000_initial_schema.sql was refused and rolled back (schema "auth" does not exist). 0 earlier migration(s) in this run were applied.

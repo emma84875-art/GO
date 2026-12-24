@@ -1,0 +1,140 @@
+TAP version 13
+# Subtest: text output matches psql
+    # Subtest: scalars, NULL, booleans, numerics, bytea, JSON, dates and arrays print as psql prints them
+    ok 1 - scalars, NULL, booleans, numerics, bytea, JSON, dates and arrays print as psql prints them
+      ---
+      duration_ms: 68.454363
+      type: 'test'
+      ...
+    # Subtest: several result sets and an empty result print as psql prints them
+    ok 2 - several result sets and an empty result print as psql prints them
+      ---
+      duration_ms: 37.359962
+      type: 'test'
+      ...
+    1..2
+ok 1 - text output matches psql
+  ---
+  duration_ms: 106.800813
+  type: 'suite'
+  ...
+# Subtest: errors
+    # Subtest: a SQLSTATE from the server is the ledger code, and the message names no SQL
+    ok 1 - a SQLSTATE from the server is the ledger code, and the message names no SQL
+      ---
+      duration_ms: 2.269466
+      type: 'test'
+      ...
+    # Subtest: division by zero reports 22012
+    ok 2 - division by zero reports 22012
+      ---
+      duration_ms: 11.054952
+      type: 'test'
+      ...
+    # Subtest: a refused connection is database_error, with no SQLSTATE
+    ok 3 - a refused connection is database_error, with no SQLSTATE
+      ---
+      duration_ms: 2.87443
+      type: 'test'
+      ...
+    1..3
+ok 2 - errors
+  ---
+  duration_ms: 16.496589
+  type: 'suite'
+  ...
+# Subtest: transactions
+    # Subtest: a multi-statement call that fails part way leaves nothing behind (one implicit transaction)
+    ok 1 - a multi-statement call that fails part way leaves nothing behind (one implicit transaction)
+      ---
+      duration_ms: 17.651046
+      type: 'test'
+      ...
+    # Subtest: an explicit transaction inside one call commits as a whole
+    ok 2 - an explicit transaction inside one call commits as a whole
+      ---
+      duration_ms: 18.866768
+      type: 'test'
+      ...
+    1..2
+ok 3 - transactions
+  ---
+  duration_ms: 36.850587
+  type: 'suite'
+  ...
+# go-api: a database client failed and was dropped (no details are printed)
+# Subtest: pool recovery and timeouts
+    # Subtest: after a backend is terminated, the next call succeeds on a new connection
+    ok 1 - after a backend is terminated, the next call succeeds on a new connection
+      ---
+      duration_ms: 218.684772
+      type: 'test'
+      ...
+    # Subtest: a statement longer than the configured timeout is cancelled with 57014
+    ok 2 - a statement longer than the configured timeout is cancelled with 57014
+      ---
+      duration_ms: 308.955601
+      type: 'test'
+      ...
+    # Subtest: after the pool is ended, calls fail cleanly rather than hanging
+    ok 3 - after the pool is ended, calls fail cleanly rather than hanging
+      ---
+      duration_ms: 0.663481
+      type: 'test'
+      ...
+    1..3
+ok 4 - pool recovery and timeouts
+  ---
+  duration_ms: 528.577758
+  type: 'suite'
+  ...
+# Subtest: verified TLS
+    # Subtest: a CA that did not sign the server certificate is refused
+    ok 1 - a CA that did not sign the server certificate is refused
+      ---
+      duration_ms: 5.700052
+      type: 'test'
+      ...
+# (node:11326) [DEP0123] DeprecationWarning: Setting the TLS ServerName to an IP address is not permitted by RFC 6066. This will be ignored in a future version.
+# (Use `node --trace-deprecation ...` to show where the warning was created)
+    # Subtest: a host name that is not in the certificate is refused
+    not ok 2 - a host name that is not in the certificate is refused
+      ---
+      duration_ms: 8.997756
+      type: 'test'
+      location: '/home/runner/work/GO/GO/apps/api/test/pg-runtime.integration.test.ts:122:3'
+      failureType: 'testCodeFailure'
+      error: 'Missing expected rejection.'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      stack: |-
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async TestContext.<anonymous> (file:///home/runner/work/GO/GO/apps/api/test/pg-runtime.integration.test.ts:125:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: the pool connection is encrypted (pg_stat_ssl reports ssl for the backend)
+    ok 3 - the pool connection is encrypted (pg_stat_ssl reports ssl for the backend)
+      ---
+      duration_ms: 1.468257
+      type: 'test'
+      ...
+    1..3
+not ok 5 - verified TLS
+  ---
+  duration_ms: 16.452517
+  type: 'suite'
+  location: '/home/runner/work/GO/GO/apps/api/test/pg-runtime.integration.test.ts:113:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..5
+# tests 13
+# suites 5
+# pass 12
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 820.622985

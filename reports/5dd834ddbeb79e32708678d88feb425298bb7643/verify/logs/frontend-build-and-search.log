@@ -1,0 +1,6 @@
+
+> go-flight-booking@0.1.0 build:web
+> node --disable-warning=ExperimentalWarning scripts/vendor-web.mjs && node scripts/build-web.mjs
+
+vendor-web: 17 flight modules and tokens copied to apps/web/src/vendor.
+build-web: production build: 41 files written to apps/web/dist with no problems; no search service origin (flight search not connected); no API origin (booking not connected).
