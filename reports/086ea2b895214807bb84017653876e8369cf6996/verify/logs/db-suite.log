@@ -1,0 +1,2069 @@
+booking lifecycle migration is up to date
+operation ledger migration is up to date
+NOTICE:  database "booking_test" does not exist, skipping
+Applying 20261112000000_initial_schema.sql to booking_test
+Applying 20261119000000_phase14_security.sql to booking_test
+Applying 20261119120000_function_hardening.sql to booking_test
+Applying 20261122000000_auth_roles_and_mfa.sql to booking_test
+Applying 20261122130000_trigger_privileges.sql to booking_test
+Applying 20261122150000_super_admin_mfa_reset.sql to booking_test
+Applying 20261126000000_booking_lifecycle.sql to booking_test
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:543: NOTICE:  column "processed_event_ids" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:547: NOTICE:  constraint "payments_capture_request_time" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:555: NOTICE:  policy "payments_finance_update" for relation "public.payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:556: NOTICE:  policy "payments_finance_select" for relation "public.payments" does not exist, skipping
+Applying 20261127000000_operation_ledger.sql to booking_test
+Applying 20261129000000_payment_authority.sql to booking_test
+Applying 20261130000000_payment_guards.sql to booking_test
+Applying 20261201000000_fulfilment_authority.sql to booking_test
+Applying 20261215000000_application_holds.sql to booking_test
+Applying 20261216000000_flight_bookings.sql to booking_test
+Applying 20261217000000_flight_booking_cancel.sql to booking_test
+Applying 20261217000100_idempotency_records.sql to booking_test
+Applying 20261217000200_hotel_bookings.sql to booking_test
+Applying 20261217000300_car_rentals.sql to booking_test
+Applying 20261217000400_car_rental_local_times.sql to booking_test
+Applying 20261217000500_airport_catalogue.sql to booking_test
+Applying 20261217000600_airport_catalogue_permissions.sql to booking_test
+  set_config  
+--------------
+ service_role
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/rls_policies.sql:452: NOTICE:  All RLS and constraint checks passed.
+psql:/home/runner/work/GO/GO/supabase/tests/rls_policies.sql:648: NOTICE:  Phase 15 checks passed: super administrators and staff MFA resets.
+  set_config  
+--------------
+ service_role
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-0000000000fa
+(1 row)
+
+   set_config   
+----------------
+ {"aal":"aal2"}
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:141: NOTICE:  PASS A: approved path reaches confirmed with every milestone
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:179: NOTICE:  PASS B: illegal, skipped and terminal transitions are rejected
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:220: NOTICE:  PASS C: milestones are required in order and by state
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:235: NOTICE:  PASS D: GO-funded bookings are rejected
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:272: NOTICE:  PASS E: capture is refused before GO verification
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:304: NOTICE:  PASS F: a booking cannot be captured without a captured payment
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:339: NOTICE:  PASS G: ISO 4217 codes are accepted, legacy and non-currency codes are refused
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:359: NOTICE:  PASS H: the database transition table has 56 pairs
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:412: NOTICE:  PASS I: confirmation does not depend on provider settlement; settlement needs a captured payment
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:461: NOTICE:  PASS J: customers see a ticket only after verification, in a visible booking state
+  set_config  
+--------------
+ service_role
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:687: NOTICE:  PASS K: remittance rules are enforced by the trigger, with finance, administrator and service-role cases
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:793: NOTICE:  PASS L: finance and administrators have remittance access; support, operations, customers and unauthenticated users have none
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:941: NOTICE:  PASS P: capture is requested by the backend after verification, confirmed by the provider, and no signed-in user can change a payment
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:1079: NOTICE:  PASS Q: valid events apply once; invalid, replayed, duplicate, stale, illegal and mismatched events change nothing and are recorded
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:1196: NOTICE:  PASS N1-N8: definer search paths pinned, no anon or signed-in execute on helpers, no table privileges for API roles, audit trails append-only, attribution immutable, administrator identity needs role and MFA
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:1218: NOTICE:  PASS N9: a session-level function of the same name does not change the finance or administrator checks
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A1 a new key starts one operation at attempt 1
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A2 a duplicate while in progress creates nothing new
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A3 exactly one ledger row for the key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A4 attempt count is still 1 after a duplicate
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A5 the attempt log records one start
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:65: NOTICE:  PASS B1 the same key with a different request is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:65: NOTICE:  PASS B2 key reuse changes no status
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:74: NOTICE:  PASS C1 a second key for a subject with a live operation is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:74: NOTICE:  PASS C2 nothing is recorded for the refused key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:83: NOTICE:  PASS D1 booking.create is not held by its subject
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E1 the holder records success
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E2 a repeat after success returns the recorded result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E3 the row stays succeeded
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F1 a retryable failure is recorded
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F2 the retry starts attempt 2 under the same key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F3 a terminal failure is never run again
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G1 an expired external lease becomes unknown, not a takeover
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G2 an unknown operation is never retried, and the expiry is logged
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G3 the original holder cannot record a result after its lease expired
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G4 an unknown operation keeps holding its subject
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H1 an expired booking.create is taken over at attempt 2
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H2 the previous holder is fenced out
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H3 the new holder records the result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:148: NOTICE:  PASS I1 a non-holder cannot record a result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:148: NOTICE:  PASS I2 the rejected completion is logged
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J1 a non-reconciliation actor cannot reconcile
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J2 reconciliation without evidence is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J3 evidence from a reconciliation actor resolves the unknown operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J4 after reconciliation, a repeat returns the result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J5 a succeeded operation cannot be reconciled again
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J6 reconciliation that confirms nothing was created allows one retry
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K1 the holder renews its lease
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K2 a non-holder cannot renew
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K3 a renewed lease keeps the operation in progress for other workers
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L1 a zero lease is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L2 a lease above the maximum is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L3 a success needs a result reference
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L4 a failure needs a code
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L5 an unknown operation type is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M1 attempts cannot be updated
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M2 attempts cannot be deleted
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M3 ledger rows cannot be deleted
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M4 a status cannot be changed outside the ledger functions
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M5 a status change outside the transition table is refused even inside the ledger
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:255: NOTICE:  PASS N1 a signed-in user cannot begin an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:266: NOTICE:  PASS N2 an anonymous caller cannot complete an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:275: NOTICE:  PASS N3 the service role can begin an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:287: NOTICE:  PASS O1 attempt counts agree with the attempt log
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ apply_payment_provider_event 
+------------------------------
+ applied
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+             result              
+---------------------------------
+ payment authority checks passed
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+   set_config   
+----------------
+ provider_event
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ app_payment_bind_reference 
+----------------------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+   set_config   
+----------------
+ provider_event
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/flight_booking_cancel.sql:117: NOTICE:  flight booking cancellation checks passed
+psql:/home/runner/work/GO/GO/supabase/tests/hotel_bookings.sql:175: NOTICE:  hotel booking checks passed
+NOTICE:  database "booking_roundtrip_test" does not exist, skipping
+Applying 20261112000000_initial_schema.sql to booking_roundtrip_test
+Applying 20261119000000_phase14_security.sql to booking_roundtrip_test
+Applying 20261119120000_function_hardening.sql to booking_roundtrip_test
+Applying 20261122000000_auth_roles_and_mfa.sql to booking_roundtrip_test
+Applying 20261122130000_trigger_privileges.sql to booking_roundtrip_test
+Applying 20261122150000_super_admin_mfa_reset.sql to booking_roundtrip_test
+Applying 20261126000000_booking_lifecycle.sql to booking_roundtrip_test
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:543: NOTICE:  column "processed_event_ids" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:547: NOTICE:  constraint "payments_capture_request_time" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:555: NOTICE:  policy "payments_finance_update" for relation "public.payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:556: NOTICE:  policy "payments_finance_select" for relation "public.payments" does not exist, skipping
+Applying 20261127000000_operation_ledger.sql to booking_roundtrip_test
+Applying 20261129000000_payment_authority.sql to booking_roundtrip_test
+Applying 20261130000000_payment_guards.sql to booking_roundtrip_test
+Applying 20261201000000_fulfilment_authority.sql to booking_roundtrip_test
+Applying 20261215000000_application_holds.sql to booking_roundtrip_test
+Applying 20261216000000_flight_bookings.sql to booking_roundtrip_test
+Applying 20261217000000_flight_booking_cancel.sql to booking_roundtrip_test
+Applying 20261217000100_idempotency_records.sql to booking_roundtrip_test
+Applying 20261217000200_hotel_bookings.sql to booking_roundtrip_test
+Applying 20261217000300_car_rentals.sql to booking_roundtrip_test
+Applying 20261217000400_car_rental_local_times.sql to booking_roundtrip_test
+Applying 20261217000500_airport_catalogue.sql to booking_roundtrip_test
+Applying 20261217000600_airport_catalogue_permissions.sql to booking_roundtrip_test
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/hotel_bookings.sql:175: NOTICE:  hotel booking checks passed
+psql:/home/runner/work/GO/GO/supabase/tests/flight_booking_cancel.sql:117: NOTICE:  flight booking cancellation checks passed
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ apply_payment_provider_event 
+------------------------------
+ applied
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+             result              
+---------------------------------
+ payment authority checks passed
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+   set_config   
+----------------
+ provider_event
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ app_payment_bind_reference 
+----------------------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+   set_config   
+----------------
+ provider_event
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A1 a new key starts one operation at attempt 1
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A2 a duplicate while in progress creates nothing new
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A3 exactly one ledger row for the key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A4 attempt count is still 1 after a duplicate
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A5 the attempt log records one start
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:65: NOTICE:  PASS B1 the same key with a different request is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:65: NOTICE:  PASS B2 key reuse changes no status
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:74: NOTICE:  PASS C1 a second key for a subject with a live operation is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:74: NOTICE:  PASS C2 nothing is recorded for the refused key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:83: NOTICE:  PASS D1 booking.create is not held by its subject
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E1 the holder records success
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E2 a repeat after success returns the recorded result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E3 the row stays succeeded
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F1 a retryable failure is recorded
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F2 the retry starts attempt 2 under the same key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F3 a terminal failure is never run again
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G1 an expired external lease becomes unknown, not a takeover
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G2 an unknown operation is never retried, and the expiry is logged
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G3 the original holder cannot record a result after its lease expired
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G4 an unknown operation keeps holding its subject
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H1 an expired booking.create is taken over at attempt 2
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H2 the previous holder is fenced out
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H3 the new holder records the result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:148: NOTICE:  PASS I1 a non-holder cannot record a result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:148: NOTICE:  PASS I2 the rejected completion is logged
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J1 a non-reconciliation actor cannot reconcile
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J2 reconciliation without evidence is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J3 evidence from a reconciliation actor resolves the unknown operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J4 after reconciliation, a repeat returns the result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J5 a succeeded operation cannot be reconciled again
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J6 reconciliation that confirms nothing was created allows one retry
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K1 the holder renews its lease
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K2 a non-holder cannot renew
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K3 a renewed lease keeps the operation in progress for other workers
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L1 a zero lease is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L2 a lease above the maximum is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L3 a success needs a result reference
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L4 a failure needs a code
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L5 an unknown operation type is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M1 attempts cannot be updated
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M2 attempts cannot be deleted
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M3 ledger rows cannot be deleted
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M4 a status cannot be changed outside the ledger functions
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M5 a status change outside the transition table is refused even inside the ledger
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:255: NOTICE:  PASS N1 a signed-in user cannot begin an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:266: NOTICE:  PASS N2 an anonymous caller cannot complete an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:275: NOTICE:  PASS N3 the service role can begin an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:287: NOTICE:  PASS O1 attempt counts agree with the attempt log
+psql:/home/runner/work/GO/GO/supabase/rollbacks/20261126000000_booking_lifecycle.down.sql:100: NOTICE:  table "payment_financial_events" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:547: NOTICE:  constraint "payments_capture_request_time" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:555: NOTICE:  policy "payments_finance_update" for relation "public.payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:556: NOTICE:  policy "payments_finance_select" for relation "public.payments" does not exist, skipping
+  set_config  
+--------------
+ service_role
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-0000000000fa
+(1 row)
+
+   set_config   
+----------------
+ {"aal":"aal2"}
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:141: NOTICE:  PASS A: approved path reaches confirmed with every milestone
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:179: NOTICE:  PASS B: illegal, skipped and terminal transitions are rejected
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:220: NOTICE:  PASS C: milestones are required in order and by state
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:235: NOTICE:  PASS D: GO-funded bookings are rejected
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:272: NOTICE:  PASS E: capture is refused before GO verification
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:304: NOTICE:  PASS F: a booking cannot be captured without a captured payment
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:339: NOTICE:  PASS G: ISO 4217 codes are accepted, legacy and non-currency codes are refused
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:359: NOTICE:  PASS H: the database transition table has 56 pairs
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:412: NOTICE:  PASS I: confirmation does not depend on provider settlement; settlement needs a captured payment
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:461: NOTICE:  PASS J: customers see a ticket only after verification, in a visible booking state
+  set_config  
+--------------
+ service_role
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:687: NOTICE:  PASS K: remittance rules are enforced by the trigger, with finance, administrator and service-role cases
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:793: NOTICE:  PASS L: finance and administrators have remittance access; support, operations, customers and unauthenticated users have none
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:941: NOTICE:  PASS P: capture is requested by the backend after verification, confirmed by the provider, and no signed-in user can change a payment
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:1079: NOTICE:  PASS Q: valid events apply once; invalid, replayed, duplicate, stale, illegal and mismatched events change nothing and are recorded
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:1196: NOTICE:  PASS N1-N8: definer search paths pinned, no anon or signed-in execute on helpers, no table privileges for API roles, audit trails append-only, attribution immutable, administrator identity needs role and MFA
+psql:/home/runner/work/GO/GO/supabase/tests/booking_lifecycle.sql:1218: NOTICE:  PASS N9: a session-level function of the same name does not change the finance or administrator checks
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+   set_config   
+----------------
+ provider_event
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ app_payment_bind_reference 
+----------------------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+   set_config   
+----------------
+ provider_event
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_refused 
+----------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A1 a new key starts one operation at attempt 1
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A2 a duplicate while in progress creates nothing new
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A3 exactly one ledger row for the key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A4 attempt count is still 1 after a duplicate
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:56: NOTICE:  PASS A5 the attempt log records one start
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:65: NOTICE:  PASS B1 the same key with a different request is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:65: NOTICE:  PASS B2 key reuse changes no status
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:74: NOTICE:  PASS C1 a second key for a subject with a live operation is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:74: NOTICE:  PASS C2 nothing is recorded for the refused key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:83: NOTICE:  PASS D1 booking.create is not held by its subject
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E1 the holder records success
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E2 a repeat after success returns the recorded result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:94: NOTICE:  PASS E3 the row stays succeeded
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F1 a retryable failure is recorded
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F2 the retry starts attempt 2 under the same key
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:108: NOTICE:  PASS F3 a terminal failure is never run again
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G1 an expired external lease becomes unknown, not a takeover
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G2 an unknown operation is never retried, and the expiry is logged
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G3 the original holder cannot record a result after its lease expired
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:124: NOTICE:  PASS G4 an unknown operation keeps holding its subject
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H1 an expired booking.create is taken over at attempt 2
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H2 the previous holder is fenced out
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:138: NOTICE:  PASS H3 the new holder records the result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:148: NOTICE:  PASS I1 a non-holder cannot record a result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:148: NOTICE:  PASS I2 the rejected completion is logged
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J1 a non-reconciliation actor cannot reconcile
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J2 reconciliation without evidence is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J3 evidence from a reconciliation actor resolves the unknown operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J4 after reconciliation, a repeat returns the result
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J5 a succeeded operation cannot be reconciled again
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:175: NOTICE:  PASS J6 reconciliation that confirms nothing was created allows one retry
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K1 the holder renews its lease
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K2 a non-holder cannot renew
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:188: NOTICE:  PASS K3 a renewed lease keeps the operation in progress for other workers
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L1 a zero lease is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L2 a lease above the maximum is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L3 a success needs a result reference
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L4 a failure needs a code
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:214: NOTICE:  PASS L5 an unknown operation type is refused
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M1 attempts cannot be updated
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M2 attempts cannot be deleted
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M3 ledger rows cannot be deleted
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M4 a status cannot be changed outside the ledger functions
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:243: NOTICE:  PASS M5 a status change outside the transition table is refused even inside the ledger
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:255: NOTICE:  PASS N1 a signed-in user cannot begin an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:266: NOTICE:  PASS N2 an anonymous caller cannot complete an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:275: NOTICE:  PASS N3 the service role can begin an operation
+psql:/home/runner/work/GO/GO/supabase/tests/operation_ledger.sql:287: NOTICE:  PASS O1 attempt counts agree with the attempt log
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:/home/runner/work/GO/GO/supabase/tests/flight_booking_cancel.sql:117: NOTICE:  flight booking cancellation checks passed
+psql:/home/runner/work/GO/GO/supabase/tests/hotel_bookings.sql:175: NOTICE:  hotel booking checks passed
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+ expect_error 
+--------------
+ 
+(1 row)
+
+NOTICE:  database "booking_ledger_concurrency_test" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:543: NOTICE:  column "processed_event_ids" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:547: NOTICE:  constraint "payments_capture_request_time" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:555: NOTICE:  policy "payments_finance_update" for relation "public.payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:556: NOTICE:  policy "payments_finance_select" for relation "public.payments" does not exist, skipping
+PASS concurrent begins: 24 sessions, one start, one row
+PASS concurrent completions: one holder recorded the result, 23 stale completions rejected
+PASS repeats after success: all 24 return the recorded result
+Ledger concurrency checks passed.
+NOTICE:  database "booking_hold_concurrency_test" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:543: NOTICE:  column "processed_event_ids" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:547: NOTICE:  constraint "payments_capture_request_time" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:555: NOTICE:  policy "payments_finance_update" for relation "public.payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:556: NOTICE:  policy "payments_finance_select" for relation "public.payments" does not exist, skipping
+PASS concurrent hold expiry: 12 workers expired 20 due holds exactly once; 5 live holds untouched
+NOTICE:  database "booking_hotel_concurrency_test" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:543: NOTICE:  column "processed_event_ids" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:547: NOTICE:  constraint "payments_capture_request_time" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:555: NOTICE:  policy "payments_finance_update" for relation "public.payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:556: NOTICE:  policy "payments_finance_select" for relation "public.payments" does not exist, skipping
+hotel inventory race: 3 quoted, 3 refused, no over-commitment
+hotel expiry race: 2 bookings expired once across 3 workers
+Hotel concurrency checks passed.
+NOTICE:  database "booking_car_concurrency_test" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:543: NOTICE:  column "processed_event_ids" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:547: NOTICE:  constraint "payments_capture_request_time" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:555: NOTICE:  policy "payments_finance_update" for relation "public.payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:556: NOTICE:  policy "payments_finance_select" for relation "public.payments" does not exist, skipping
+car fleet race: 2 quoted, 4 refused, no over-commitment
+car expiry race: 2 bookings expired once across 3 workers
+Car rental concurrency checks passed.
+TAP version 13
+# Subtest: database adapter (integration)
+    # Subtest: begin, duplicate, result and repeat go through the database functions
+    ok 1 - begin, duplicate, result and repeat go through the database functions
+      ---
+      duration_ms: 182.48909
+      type: 'test'
+      ...
+    # Subtest: values containing quotes are stored and read back exactly
+    ok 2 - values containing quotes are stored and read back exactly
+      ---
+      duration_ms: 56.015534
+      type: 'test'
+      ...
+    # Subtest: lease expiry is decided by the database clock: an expired external lease becomes unknown
+    ok 3 - lease expiry is decided by the database clock: an expired external lease becomes unknown
+      ---
+      duration_ms: 1292.192242
+      type: 'test'
+      ...
+    # Subtest: renewal keeps the lease for the holder; a non-holder cannot renew or take over
+    ok 4 - renewal keeps the lease for the holder; a non-holder cannot renew or take over
+      ---
+      duration_ms: 1318.023123
+      type: 'test'
+      ...
+    # Subtest: a stale completion is rejected by the database and recorded
+    ok 5 - a stale completion is rejected by the database and recorded
+      ---
+      duration_ms: 112.572837
+      type: 'test'
+      ...
+    # Subtest: an out-of-range lease is refused by the database function
+    ok 6 - an out-of-range lease is refused by the database function
+      ---
+      duration_ms: 27.314657
+      type: 'test'
+      ...
+    # Subtest: fail closed: when the database cannot be reached, no supplier order is sent
+    ok 7 - fail closed: when the database cannot be reached, no supplier order is sent
+      ---
+      duration_ms: 28.171887
+      type: 'test'
+      ...
+    1..7
+ok 1 - database adapter (integration)
+  ---
+  duration_ms: 3017.905918
+  type: 'suite'
+  ...
+# Subtest: concurrency through the database (integration)
+    # Subtest: eight concurrent placeOrder calls send one supplier order and every caller sees one booking state
+    ok 1 - eight concurrent placeOrder calls send one supplier order and every caller sees one booking state
+      ---
+      duration_ms: 191.469627
+      type: 'test'
+      ...
+    1..1
+ok 2 - concurrency through the database (integration)
+  ---
+  duration_ms: 191.734257
+  type: 'suite'
+  ...
+# Subtest: restarts (integration, separate processes)
+    # Subtest: a crash after the order was sent is not repeated after restart; the operation becomes unknown after its lease expires
+    ok 1 - a crash after the order was sent is not repeated after restart; the operation becomes unknown after its lease expires
+      ---
+      duration_ms: 1947.771427
+      type: 'test'
+      ...
+    # Subtest: a retry after a successful order, in a new process, returns the existing order and sends nothing
+    ok 2 - a retry after a successful order, in a new process, returns the existing order and sends nothing
+      ---
+      duration_ms: 375.244504
+      type: 'test'
+      ...
+    # Subtest: a capture whose process crashed is not sent again by the restart; the provider status decides what happens next (D1)
+    ok 3 - a capture whose process crashed is not sent again by the restart; the provider status decides what happens next (D1)
+      ---
+      duration_ms: 1780.438401
+      type: 'test'
+      ...
+    1..3
+ok 3 - restarts (integration, separate processes)
+  ---
+  duration_ms: 4103.838507
+  type: 'suite'
+  ...
+# Subtest: cancellation through the database (integration)
+    # Subtest: a lost cancellation reply is unknown in the database, and the cancel is not sent again
+    ok 1 - a lost cancellation reply is unknown in the database, and the cancel is not sent again
+      ---
+      duration_ms: 197.764238
+      type: 'test'
+      ...
+    1..1
+ok 4 - cancellation through the database (integration)
+  ---
+  duration_ms: 197.914477
+  type: 'suite'
+  ...
+1..4
+# tests 12
+# suites 4
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7628.292586
+TAP version 13
+# Subtest: payment start on the database authority (integration)
+    # Subtest: starts, connects, and fails closed when the database cannot be reached
+    ok 1 - starts, connects, and fails closed when the database cannot be reached
+      ---
+      duration_ms: 38.247408
+      type: 'test'
+      ...
+    # Subtest: a start is written before the provider is called, then records the provider reference
+    ok 2 - a start is written before the provider is called, then records the provider reference
+      ---
+      duration_ms: 475.395525
+      type: 'test'
+      ...
+    # Subtest: a restarted process reuses the recorded payment and initiates nothing
+    ok 3 - a restarted process reuses the recorded payment and initiates nothing
+      ---
+      duration_ms: 504.05709
+      type: 'test'
+      ...
+    # Subtest: a crash after the provider accepts is reconciled from provider evidence, never initiated twice
+    ok 4 - a crash after the provider accepts is reconciled from provider evidence, never initiated twice
+      ---
+      duration_ms: 2765.211646
+      type: 'test'
+      ...
+    # Subtest: a lost reply is unknown, not failed, and is not initiated again until reconciled
+    ok 5 - a lost reply is unknown, not failed, and is not initiated again until reconciled
+      ---
+      duration_ms: 735.89239
+      type: 'test'
+      ...
+    # Subtest: a provider with no payment for the reference allows one new attempt, and only after that evidence
+    ok 6 - a provider with no payment for the reference allows one new attempt, and only after that evidence
+      ---
+      duration_ms: 987.653184
+      type: 'test'
+      ...
+    # Subtest: a crash after the reference is recorded is recovered without a second initiation
+    ok 7 - a crash after the reference is recorded is recovered without a second initiation
+      ---
+      duration_ms: 507.008393
+      type: 'test'
+      ...
+    # Subtest: a verified authorisation is applied once, and a replay after restart is a duplicate
+    ok 8 - a verified authorisation is applied once, and a replay after restart is a duplicate
+      ---
+      duration_ms: 1031.144307
+      type: 'test'
+      ...
+    # Subtest: a webhook with a bad signature is rejected and changes nothing
+    ok 9 - a webhook with a bad signature is rejected and changes nothing
+      ---
+      duration_ms: 659.165533
+      type: 'test'
+      ...
+    # Subtest: two processes racing to start one payment initiate it once
+    ok 10 - two processes racing to start one payment initiate it once
+      ---
+      duration_ms: 554.490023
+      type: 'test'
+      ...
+    1..10
+ok 1 - payment start on the database authority (integration)
+  ---
+  duration_ms: 8259.755591
+  type: 'suite'
+  ...
+1..1
+# tests 10
+# suites 1
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8359.007204
+TAP version 13
+# Subtest: durable fulfilment (integration)
+    # Subtest: the order is placed and recorded in the database as coverage only, with no ticket number stored
+    ok 1 - the order is placed and recorded in the database as coverage only, with no ticket number stored
+      ---
+      duration_ms: 725.673339
+      type: 'test'
+      ...
+    # Subtest: a new application instance resumes an order whose record was lost, and does not create a second order
+    ok 2 - a new application instance resumes an order whose record was lost, and does not create a second order
+      ---
+      duration_ms: 841.211612
+      type: 'test'
+      ...
+    # Subtest: the database refuses a status change that the transition rules do not allow
+    ok 3 - the database refuses a status change that the transition rules do not allow
+      ---
+      duration_ms: 343.774104
+      type: 'test'
+      ...
+    # Subtest: the database refuses to mark a booking verified before every ticket is verified
+    ok 4 - the database refuses to mark a booking verified before every ticket is verified
+      ---
+      duration_ms: 700.352771
+      type: 'test'
+      ...
+    # Subtest: the database refuses a capture request before verification, and only that is reported as a refusal
+    ok 5 - the database refuses a capture request before verification, and only that is reported as a refusal
+      ---
+      duration_ms: 342.054812
+      type: 'test'
+      ...
+    # Subtest: an ambiguous database failure during a capture request is not reported as a refusal (D2)
+    ok 6 - an ambiguous database failure during a capture request is not reported as a refusal (D2)
+      ---
+      duration_ms: 339.017999
+      type: 'test'
+      ...
+    # Subtest: a release recorded on the payment before a crash is recovered from the database by a new instance, with no provider call and no order (D4)
+    ok 7 - a release recorded on the payment before a crash is recovered from the database by a new instance, with no provider call and no order (D4)
+      ---
+      duration_ms: 644.061405
+      type: 'test'
+      ...
+    # Subtest: ticket numbers are refused in coverage by the database
+    ok 8 - ticket numbers are refused in coverage by the database
+      ---
+      duration_ms: 703.080021
+      type: 'test'
+      ...
+    # Subtest: coverage accepts only {passengerIndex: non-negative integer, issued: true}; the exact bypasses are refused (D3)
+    ok 9 - coverage accepts only {passengerIndex: non-negative integer, issued: true}; the exact bypasses are refused (D3)
+      ---
+      duration_ms: 1138.161206
+      type: 'test'
+      ...
+    # Subtest: the status history is append-only and records every move in order
+    ok 10 - the status history is append-only and records every move in order
+      ---
+      duration_ms: 752.104911
+      type: 'test'
+      ...
+    # Subtest: a booking that is not in the database cannot be fulfilled
+    ok 11 - a booking that is not in the database cannot be fulfilled
+      ---
+      duration_ms: 80.319147
+      type: 'test'
+      ...
+    1..11
+ok 1 - durable fulfilment (integration)
+  ---
+  duration_ms: 6611.168107
+  type: 'suite'
+  ...
+1..1
+# tests 11
+# suites 1
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6718.950611
+NOTICE:  database "booking_api_test" does not exist, skipping
+Applying 20261112000000_initial_schema.sql to booking_api_test
+Applying 20261119000000_phase14_security.sql to booking_api_test
+Applying 20261119120000_function_hardening.sql to booking_api_test
+Applying 20261122000000_auth_roles_and_mfa.sql to booking_api_test
+Applying 20261122130000_trigger_privileges.sql to booking_api_test
+Applying 20261122150000_super_admin_mfa_reset.sql to booking_api_test
+Applying 20261126000000_booking_lifecycle.sql to booking_api_test
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:543: NOTICE:  column "processed_event_ids" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:547: NOTICE:  constraint "payments_capture_request_time" of relation "payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:555: NOTICE:  policy "payments_finance_update" for relation "public.payments" does not exist, skipping
+psql:/home/runner/work/GO/GO/supabase/migrations/20261126000000_booking_lifecycle.sql:556: NOTICE:  policy "payments_finance_select" for relation "public.payments" does not exist, skipping
+Applying 20261127000000_operation_ledger.sql to booking_api_test
+Applying 20261129000000_payment_authority.sql to booking_api_test
+Applying 20261130000000_payment_guards.sql to booking_api_test
+Applying 20261201000000_fulfilment_authority.sql to booking_api_test
+Applying 20261215000000_application_holds.sql to booking_api_test
+Applying 20261216000000_flight_bookings.sql to booking_api_test
+Applying 20261217000000_flight_booking_cancel.sql to booking_api_test
+Applying 20261217000100_idempotency_records.sql to booking_api_test
+Applying 20261217000200_hotel_bookings.sql to booking_api_test
+Applying 20261217000300_car_rentals.sql to booking_api_test
+Applying 20261217000400_car_rental_local_times.sql to booking_api_test
+Applying 20261217000500_airport_catalogue.sql to booking_api_test
+Applying 20261217000600_airport_catalogue_permissions.sql to booking_api_test
+TAP version 13
+# Subtest: GO API against the database
+    # Subtest: the development session issues a token the API accepts, and a missing token is refused
+    ok 1 - the development session issues a token the API accepts, and a missing token is refused
+      ---
+      duration_ms: 118.579908
+      type: 'test'
+      ...
+    # Subtest: a quote needs an idempotency key and a valid search, and never trusts a client price
+    ok 2 - a quote needs an idempotency key and a valid search, and never trusts a client price
+      ---
+      duration_ms: 176.243689
+      type: 'test'
+      ...
+    # Subtest: a valid quote is held for 15 minutes, labelled as a fixture, and shows an unconfirmed tax line
+    ok 3 - a valid quote is held for 15 minutes, labelled as a fixture, and shows an unconfirmed tax line
+      ---
+      duration_ms: 87.12616
+      type: 'test'
+      ...
+    # Subtest: repeating the same request replays the same quote, and reusing the key for another request conflicts
+    ok 4 - repeating the same request replays the same quote, and reusing the key for another request conflicts
+      ---
+      duration_ms: 140.985524
+      type: 'test'
+      ...
+    # Subtest: simultaneous identical requests create exactly one hold
+    ok 5 - simultaneous identical requests create exactly one hold
+      ---
+      duration_ms: 233.331185
+      type: 'test'
+      ...
+    # Subtest: another customer cannot read, book or see the quote
+    ok 6 - another customer cannot read, book or see the quote
+      ---
+      duration_ms: 109.595902
+      type: 'test'
+      ...
+    # Subtest: passengers must match the quote and their ages on the travel date
+    ok 7 - passengers must match the quote and their ages on the travel date
+      ---
+      duration_ms: 112.29962
+      type: 'test'
+      ...
+    # Subtest: a valid booking is created as quoted, with names stored sealed and shown only to its owner
+    ok 8 - a valid booking is created as quoted, with names stored sealed and shown only to its owner
+      ---
+      duration_ms: 142.966335
+      type: 'test'
+      ...
+    # Subtest: replaying the booking returns it, and a second booking from the same quote is refused
+    ok 9 - replaying the booking returns it, and a second booking from the same quote is refused
+      ---
+      duration_ms: 195.4715
+      type: 'test'
+      ...
+    # Subtest: trips list the owner's bookings without names, and other customers see none
+    ok 10 - trips list the owner's bookings without names, and other customers see none
+      ---
+      duration_ms: 297.154652
+      type: 'test'
+      ...
+    # Subtest: an expired hold cannot be booked, even before the expiry worker runs
+    ok 11 - an expired hold cannot be booked, even before the expiry worker runs
+      ---
+      duration_ms: 194.573931
+      type: 'test'
+      ...
+    # Subtest: the expiry worker expires a quoted booking whose hold has passed, and the trip says so
+    ok 12 - the expiry worker expires a quoted booking whose hold has passed, and the trip says so
+      ---
+      duration_ms: 338.205185
+      type: 'test'
+      ...
+    # Subtest: a booking still inside its window is not expired by the worker
+    ok 13 - a booking still inside its window is not expired by the worker
+      ---
+      duration_ms: 26.941193
+      type: 'test'
+      ...
+    # Subtest: a held booking can be cancelled by its owner only, the cancel is repeatable, and the quote cannot be booked again
+    ok 14 - a held booking can be cancelled by its owner only, the cancel is repeatable, and the quote cannot be booked again
+      ---
+      duration_ms: 556.341107
+      type: 'test'
+      ...
+    # Subtest: a booking whose hold has passed to expired cannot be cancelled
+    ok 15 - a booking whose hold has passed to expired cannot be cancelled
+      ---
+      duration_ms: 280.697692
+      type: 'test'
+      ...
+    1..15
+ok 1 - GO API against the database
+  ---
+  duration_ms: 3078.748829
+  type: 'suite'
+  ...
+1..1
+# tests 15
+# suites 1
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3245.642222
+TAP version 13
+# Subtest: GO hotel API against the database
+    # Subtest: the database inventory matches the fixture catalogue, room for room
+    ok 1 - the database inventory matches the fixture catalogue, room for room
+      ---
+      duration_ms: 28.675703
+      type: 'test'
+      ...
+    # Subtest: search lists fixture hotels with their rooms, sorted and filtered, and labels every result as a fixture
+    ok 2 - search lists fixture hotels with their rooms, sorted and filtered, and labels every result as a fixture
+      ---
+      duration_ms: 230.696752
+      type: 'test'
+      ...
+    # Subtest: search refuses a bad destination, dates, room count and sort order with the fields named
+    ok 3 - search refuses a bad destination, dates, room count and sort order with the fields named
+      ---
+      duration_ms: 9.574624
+      type: 'test'
+      ...
+    # Subtest: a property page shows its amenities, policy and the rooms that fit the group
+    ok 4 - a property page shows its amenities, policy and the rooms that fit the group
+      ---
+      duration_ms: 90.555694
+      type: 'test'
+      ...
+    # Subtest: a hotel quote needs a key, refuses a room that does not fit, and prices on the server
+    ok 5 - a hotel quote needs a key, refuses a room that does not fit, and prices on the server
+      ---
+      duration_ms: 425.73519
+      type: 'test'
+      ...
+    # Subtest: rooms are sold out when the whole stay is taken, and free again once released
+    ok 6 - rooms are sold out when the whole stay is taken, and free again once released
+      ---
+      duration_ms: 288.742262
+      type: 'test'
+      ...
+    # Subtest: a booking keeps the customer name sealed at rest, shows it to the owner only, and appears in trips
+    ok 7 - a booking keeps the customer name sealed at rest, shows it to the owner only, and appears in trips
+      ---
+      duration_ms: 627.580468
+      type: 'test'
+      ...
+    # Subtest: cancelling releases the room, cancelling twice is safe, and the cancelled booking shows as cancelled
+    ok 8 - cancelling releases the room, cancelling twice is safe, and the cancelled booking shows as cancelled
+      ---
+      duration_ms: 538.28022
+      type: 'test'
+      ...
+    # Subtest: a hold that ended before booking refuses the booking, and a lapsed booking expires once
+    ok 9 - a hold that ended before booking refuses the booking, and a lapsed booking expires once
+      ---
+      duration_ms: 753.9394
+      type: 'test'
+      ...
+    # Subtest: destinations come from the catalogue, and a price limit is refused unless it names its currency
+    ok 10 - destinations come from the catalogue, and a price limit is refused unless it names its currency
+      ---
+      duration_ms: 62.713557
+      type: 'test'
+      ...
+    # Subtest: with the catalogue switched off, every hotel route says it is not connected
+    ok 11 - with the catalogue switched off, every hotel route says it is not connected
+      ---
+      duration_ms: 3.745882
+      type: 'test'
+      ...
+    # Subtest: production refuses the hotel fixture catalogue
+    ok 12 - production refuses the hotel fixture catalogue
+      ---
+      duration_ms: 0.412324
+      type: 'test'
+      ...
+    1..12
+ok 1 - GO hotel API against the database
+  ---
+  duration_ms: 3185.90156
+  type: 'suite'
+  ...
+1..1
+# tests 12
+# suites 1
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3357.179676
+TAP version 13
+# Subtest: GO car rental API against the database
+    # Subtest: the database catalogue matches the fixture catalogue: providers, branches, vehicles, policies and fleet
+    ok 1 - the database catalogue matches the fixture catalogue: providers, branches, vehicles, policies and fleet
+      ---
+      duration_ms: 70.339269
+      type: 'test'
+      ...
+    # Subtest: with the flag off, every car rental route answers not connected
+    ok 2 - with the flag off, every car rental route answers not connected
+      ---
+      duration_ms: 12.358538
+      type: 'test'
+      ...
+    # Subtest: search lists the vehicles stocked at the branch, labelled as fixtures, with base prices in NGN minor units
+    ok 3 - search lists the vehicles stocked at the branch, labelled as fixtures, with base prices in NGN minor units
+      ---
+      duration_ms: 62.712632
+      type: 'test'
+      ...
+    # Subtest: search filters by category, transmission and seats, and sorts
+    ok 4 - search filters by category, transmission and seats, and sorts
+      ---
+      duration_ms: 298.561339
+      type: 'test'
+      ...
+    # Subtest: search refuses a bad branch, dates, times, sort and filter with the fields named
+    ok 5 - search refuses a bad branch, dates, times, sort and filter with the fields named
+      ---
+      duration_ms: 177.454668
+      type: 'test'
+      ...
+    # Subtest: the vehicle page gives its rental terms and the driver rules of its own class
+    ok 6 - the vehicle page gives its rental terms and the driver rules of its own class
+      ---
+      duration_ms: 175.019093
+      type: 'test'
+      ...
+    # Subtest: a quote holds the vehicle with its price, and never returns driver names or licence numbers
+    ok 7 - a quote holds the vehicle with its price, and never returns driver names or licence numbers
+      ---
+      duration_ms: 374.300811
+      type: 'test'
+      ...
+    # Subtest: a driver the policy refuses is refused with the field named, and nothing is echoed back
+    ok 8 - a driver the policy refuses is refused with the field named, and nothing is echoed back
+      ---
+      duration_ms: 56.62448
+      type: 'test'
+      ...
+    # Subtest: a lead driver must come first and there must be exactly one
+    ok 9 - a lead driver must come first and there must be exactly one
+      ---
+      duration_ms: 57.044274
+      type: 'test'
+      ...
+    # Subtest: a booking holds the vehicle, seals the driver, shows the lead name only to the owner, and cannot change its drivers
+    ok 10 - a booking holds the vehicle, seals the driver, shows the lead name only to the owner, and cannot change its drivers
+      ---
+      duration_ms: 803.084669
+      type: 'test'
+      ...
+    # Subtest: a booking whose drivers differ from the quote is refused with driver_ineligible, and names no one
+    ok 11 - a booking whose drivers differ from the quote is refused with driver_ineligible, and names no one
+      ---
+      duration_ms: 228.51822
+      type: 'test'
+      ...
+    # Subtest: a booking can be cancelled once, and cancelling again changes nothing
+    ok 12 - a booking can be cancelled once, and cancelling again changes nothing
+      ---
+      duration_ms: 485.182275
+      type: 'test'
+      ...
+    # Subtest: an unpaid hold that lapses is expired by the worker and counted once
+    ok 13 - an unpaid hold that lapses is expired by the worker and counted once
+      ---
+      duration_ms: 483.44575
+      type: 'test'
+      ...
+    1..13
+ok 1 - GO car rental API against the database
+  ---
+  duration_ms: 3354.522191
+  type: 'suite'
+  ...
+1..1
+# tests 13
+# suites 1
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3523.437853
+TAP version 13
+# Subtest: GO airport search API against the database
+    # Subtest: a city, an airport name or a code finds its commercial airport first, across every region
+    ok 1 - a city, an airport name or a code finds its commercial airport first, across every region
+      ---
+      duration_ms: 678.644102
+      type: 'test'
+      ...
+    # Subtest: a country name lists its commercial airports, and a three-letter code never matches a country
+    ok 2 - a country name lists its commercial airports, and a three-letter code never matches a country
+      ---
+      duration_ms: 88.379507
+      type: 'test'
+      ...
+    # Subtest: the total is the real number of matches and the list says when it is shorter
+    ok 3 - the total is the real number of matches and the list says when it is shorter
+      ---
+      duration_ms: 58.313023
+      type: 'test'
+      ...
+    # Subtest: heliports, seaplane bases and airports without scheduled service are never offered as destinations
+    ok 4 - heliports, seaplane bases and airports without scheduled service are never offered as destinations
+      ---
+      duration_ms: 87.79637
+      type: 'test'
+      ...
+    # Subtest: invalid searches are refused with field messages
+    ok 5 - invalid searches are refused with field messages
+      ---
+      duration_ms: 5.475698
+      type: 'test'
+      ...
+    # Subtest: lookup names any IATA-coded airport and says whether it is commercial
+    ok 6 - lookup names any IATA-coded airport and says whether it is commercial
+      ---
+      duration_ms: 32.334809
+      type: 'test'
+      ...
+    1..6
+ok 1 - GO airport search API against the database
+  ---
+  duration_ms: 961.104555
+  type: 'suite'
+  ...
+1..1
+# tests 6
+# suites 1
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1106.802541
+TAP version 13
+# Subtest: --check changes nothing when the ledger is absent
+ok 1 - --check changes nothing when the ledger is absent
+  ---
+  duration_ms: 814.538655
+  type: 'test'
+  ...
+# Subtest: --check changes nothing when the ledger is present
+ok 2 - --check changes nothing when the ledger is present
+  ---
+  duration_ms: 613.031738
+  type: 'test'
+  ...
+# Subtest: an explicit baseline of the six named migrations records exactly those six
+ok 3 - an explicit baseline of the six named migrations records exactly those six
+  ---
+  duration_ms: 526.909923
+  type: 'test'
+  ...
+# Subtest: a baseline of one name records only that name
+ok 4 - a baseline of one name records only that name
+  ---
+  duration_ms: 458.388854
+  type: 'test'
+  ...
+# Subtest: baseline rejects unknown, duplicate and out-of-set names and changes nothing
+ok 5 - baseline rejects unknown, duplicate and out-of-set names and changes nothing
+  ---
+  duration_ms: 1508.00842
+  type: 'test'
+  ...
+# Subtest: a baseline is refused on an empty database and records nothing
+ok 6 - a baseline is refused on an empty database and records nothing
+  ---
+  duration_ms: 301.549157
+  type: 'test'
+  ...
+# Subtest: a baseline is refused when a later migration object exists
+ok 7 - a baseline is refused when a later migration object exists
+  ---
+  duration_ms: 916.508028
+  type: 'test'
+  ...
+# Subtest: a baseline is all or nothing: one missing effect refuses every name
+ok 8 - a baseline is all or nothing: one missing effect refuses every name
+  ---
+  duration_ms: 462.709346
+  type: 'test'
+  ...
+# Subtest: a clean database takes all migrations in order, records checksums, and a second run skips them
+ok 9 - a clean database takes all migrations in order, records checksums, and a second run skips them
+  ---
+  duration_ms: 517.861689
+  type: 'test'
+  ...
+# Subtest: a failed migration leaves neither a schema change nor a ledger record, and a fixed file then applies
+ok 10 - a failed migration leaves neither a schema change nor a ledger record, and a fixed file then applies
+  ---
+  duration_ms: 711.453217
+  type: 'test'
+  ...
+# Subtest: a changed or missing applied migration is refused and nothing is changed
+ok 11 - a changed or missing applied migration is refused and nothing is changed
+  ---
+  duration_ms: 843.721068
+  type: 'test'
+  ...
+# Subtest: two runners at once apply each migration exactly once
+ok 12 - two runners at once apply each migration exactly once
+  ---
+  duration_ms: 418.256402
+  type: 'test'
+  ...
+# Subtest: a database built from the six by hand reconciles, then receives the other fourteen
+ok 13 - a database built from the six by hand reconciles, then receives the other fourteen
+  ---
+  duration_ms: 1227.190934
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9365.842859
+Database checks passed.
