@@ -1,0 +1,8 @@
+{
+  "name": "@go/api",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  }
+}

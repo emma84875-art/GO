@@ -4,19 +4,23 @@
 
 import { ConfigError, loadApiConfig } from './config.ts';
 import { createApiServer } from './app.ts';
-import { psqlExecutor } from '../../../packages/operations/src/sql-executor.ts';
+import { createPgPool } from './pg-runtime.ts';
+import { pgExecutor } from './pg-executor.ts';
+import { PgConfigError } from './pg-config.ts';
 
 function start(): void {
   let config: ReturnType<typeof loadApiConfig>;
+  let pool: ReturnType<typeof createPgPool>;
   try {
     config = loadApiConfig(process.env);
+    pool = createPgPool(process.env);
   } catch (error) {
-    const message = error instanceof ConfigError ? error.message : 'Configuration could not be read';
+    const message = error instanceof ConfigError || error instanceof PgConfigError ? error.message : 'Configuration could not be read';
     process.stderr.write(`go-api: ${message}\n`);
     process.exit(1);
   }
 
-  const server = createApiServer({ config, sql: psqlExecutor(process.env) });
+  const server = createApiServer({ config, sql: pgExecutor(pool) });
   server.listen(config.port, () => {
     process.stdout.write(JSON.stringify({
       event: 'started',
@@ -29,9 +33,13 @@ function start(): void {
     }) + '\n');
   });
 
+  // Stop accepting requests, let in-flight ones finish (up to 5 seconds), then close the pool so no connection is left open.
   const shutdown = (): void => {
-    server.close(() => process.exit(0));
-    setTimeout(() => process.exit(0), 5000).unref();
+    const exit = (): void => {
+      pool.end().catch(() => undefined).finally(() => process.exit(0));
+    };
+    server.close(exit);
+    setTimeout(exit, 5000).unref();
   };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);

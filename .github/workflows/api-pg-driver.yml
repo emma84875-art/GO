@@ -1,0 +1,130 @@
+name: api-pg-driver
+# Phase 1 verification for the pooled PostgreSQL driver on feature/api-pg-driver. Two jobs:
+#   resolve-lock  runs only while apps/api/package-lock.json is absent: resolves the latest pg, pins it exactly, and
+#                 publishes the resolved package.json and lockfile to the ci-reports branch for review.
+#   verify        runs once the lockfile is committed: clean npm ci, unit tests, a disposable PostgreSQL 17 server with
+#                 verified TLS, the database suite, the adapter, startup without psql, and the Docker image.
+# Results are published to the ci-reports branch (reports/<commit>/...) because the Actions API is not readable here.
+on:
+  push:
+    branches: [feature/api-pg-driver]
+
+permissions:
+  contents: write
+
+jobs:
+  resolve-lock:
+    if: ${{ hashFiles('apps/api/package-lock.json') == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+      - name: Resolve pg to the latest release and pin it exactly
+        working-directory: apps/api
+        run: npm install --package-lock-only --save-exact --ignore-scripts pg
+      - name: Record the resolved version and integrity
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp apps/api/package.json apps/api/package-lock.json "$RUNNER_TEMP/out/"
+          node -e "
+            const l = require('./apps/api/package-lock.json');
+            const e = l.packages['node_modules/pg'];
+            console.log(JSON.stringify({ lockfileVersion: l.lockfileVersion, pg: e.version, integrity: e.integrity, resolved: e.resolved }, null, 2));
+          " | tee "$RUNNER_TEMP/out/resolved.json"
+      - name: Publish the resolved files
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/publish-report.sh "$RUNNER_TEMP/out" resolve
+
+  verify:
+    if: ${{ hashFiles('apps/api/package-lock.json') != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+
+      - name: Install the PostgreSQL 17 client (PGDG repository)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          psql --version
+
+      - name: Clean dependency install for the API
+        run: cd apps/api && npm ci --no-audit --no-fund
+
+      - name: Create TLS material and start PostgreSQL 17 with SSL
+        run: |
+          TLS="$RUNNER_TEMP/tls"
+          bash scripts/ci/make-tls-fixtures.sh "$TLS"
+          sudo chown 999:999 "$TLS/server.key"
+          PGPASS="$(openssl rand -hex 24)"
+          echo "::add-mask::$PGPASS"
+          echo "PG_CI_PASSWORD=$PGPASS" >> "$GITHUB_ENV"
+          docker run -d --name go-pg17 -p 5432:5432 -e POSTGRES_PASSWORD="$PGPASS" -v "$TLS:/certs:ro" \
+            postgres:17 -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
+          for i in $(seq 1 60); do
+            if docker exec go-pg17 pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec go-pg17 psql -U postgres -h 127.0.0.1 -X -A -t -c "show server_version" || true
+
+      - name: Verify the TLS handshake with the CA (certificate and host name checked)
+        run: |
+          PGPASSWORD="$PG_CI_PASSWORD" PGHOST=localhost PGPORT=5432 PGUSER=postgres PGDATABASE=postgres \
+            PGSSLMODE=verify-full PGSSLROOTCERT="$RUNNER_TEMP/tls/go-ci-ca.crt" \
+            psql -X -A -t -c "select 'encrypted=' || ssl::text from pg_stat_ssl where pid = pg_backend_pid();"
+
+      - name: Phase 1 verification
+        run: |
+          export PGPASSWORD="$PG_CI_PASSWORD" PGHOST=localhost PGPORT=5432 PGUSER=postgres PGSSLMODE=verify-full
+          export PGSSLROOTCERT="$RUNNER_TEMP/tls/go-ci-ca.crt" GO_TLS_WRONG_CA="$RUNNER_TEMP/tls/go-ci-unrelated-ca.crt"
+          export REPORT="$RUNNER_TEMP/report/report.txt" LOGS="$RUNNER_TEMP/report/logs"
+          mkdir -p "$RUNNER_TEMP/report"
+          bash scripts/ci/verify-phase1.sh
+
+      - name: Docker image build and smoke test (migrate, then API health)
+        if: always()
+        run: |
+          set +e
+          REPORT="$RUNNER_TEMP/report/report.txt"
+          TLS="$RUNNER_TEMP/tls"
+          docker build -f deploy/render/api.Dockerfile -t go-api:ci . > "$RUNNER_TEMP/report/docker-build.log" 2>&1
+          if [[ $? -ne 0 ]]; then echo "FAIL  docker-build (see docker-build.log)" >> "$REPORT"; exit 0; fi
+          echo "PASS  docker-build" >> "$REPORT"
+          docker run -d --name go-api-ci --network host \
+            -v "$TLS:/certs:ro" \
+            -e GO_ENVIRONMENT=production -e API_ALLOWED_ORIGINS=https://go-web.example.test -e API_JWT_ISSUER=https://issuer.example.test \
+            -e API_JWT_SECRET="$(openssl rand -hex 32)" -e GO_FIELD_KEY="$(openssl rand -base64 32)" -e GO_FIELD_KEY_ID=k1 \
+            -e FLIGHT_SUPPLIER=none -e HOTEL_CATALOGUE=none -e CAR_RENTAL_CATALOGUE=none -e PORT=3002 \
+            -e PGHOST=localhost -e PGPORT=5432 -e PGUSER=postgres -e PGPASSWORD="$PG_CI_PASSWORD" -e PGDATABASE=booking_docker_test \
+            -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/certs/go-ci-ca.crt \
+            go-api:ci > /dev/null 2>&1
+          docker exec -i go-pg17 psql -U postgres -h 127.0.0.1 -X -q -c "DROP DATABASE IF EXISTS booking_docker_test;" -c "CREATE DATABASE booking_docker_test;" >/dev/null 2>&1
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3002/health 2>/dev/null | grep -q '"status":"ok"'; then ok=1; break; fi
+            sleep 2
+          done
+          if [[ $ok -eq 1 ]]; then echo "PASS  docker-api-health (migrations applied, /health ok)" >> "$REPORT"; else echo "FAIL  docker-api-health" >> "$REPORT"; docker logs go-api-ci 2>&1 | tail -n 30 >> "$REPORT"; fi
+          docker logs go-api-ci > "$RUNNER_TEMP/report/docker-api.log" 2>&1
+          docker rm -f go-api-ci >/dev/null 2>&1
+          exit 0
+
+      - name: Publish the report
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/publish-report.sh "$RUNNER_TEMP/report" verify
+
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker rm -f go-pg17 >/dev/null 2>&1 || true

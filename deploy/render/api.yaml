@@ -1,4 +1,5 @@
-# Render Blueprint for the GO API (staging). Free plan only, Docker runtime (the API needs the psql client).
+# Render Blueprint for the GO API (staging). Free plan only, Docker runtime. The API reaches PostgreSQL through the pg driver
+# (apps/api), with verified TLS. No PostgreSQL client binary is needed in the image.
 #
 # Nothing is deployed from this file until the owner creates the service in Render and approves the first deploy
 # (autoDeploy is off). Secret values are entered in the Render dashboard, never here. docs/33-deployment.md lists each
@@ -52,5 +53,12 @@ services:
         sync: false
       - key: PGPASSWORD
         sync: false
+      # Certificate verification is always on. The only accepted mode is verify-full (certificate and host name checked).
       - key: PGSSLMODE
-        value: require
+        value: verify-full
+      # The Supabase CA certificate as PEM text (public, not a secret), downloaded from the project's Database Settings.
+      # Required: the API refuses to start without exactly one of this and PGSSLROOTCERT (a file path).
+      - key: GO_PG_CA_CERT
+        sync: false
+      - key: GO_PG_POOL_MAX
+        value: "5"

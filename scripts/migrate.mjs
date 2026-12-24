@@ -7,20 +7,25 @@
 //        record named migrations as already applied, without running them. Only the six migrations verified as applied
 //        before this runner existed may be named. Each one's effect must be present in the database, or nothing is recorded.
 //
-// Transactions: migration files contain no transaction control. Each pending file runs in one transaction (psql -1)
-// together with the ledger write that records it, so a failed file leaves no schema change and no record. A baseline
-// records all of its names in one transaction.
+// Connection: the pooled driver's single-client settings from apps/api/src/pg-config.ts. TLS is verified (PGSSLMODE must be
+// verify-full, with the CA in GO_PG_CA_CERT or PGSSLROOTCERT). No psql process is started.
+//
+// Transactions: migration files contain no transaction control. Each pending file runs in one transaction together with
+// the ledger write that records it, so a failed file leaves no schema change and no record. A baseline records all of its
+// names in one transaction. Reads run in a read-only transaction.
 //
 // Ledger: public.go_schema_migrations (name, sha256, applied_at). The checksum is the SHA-256 of the file's bytes.
 // A recorded migration whose file changed, or is missing, stops the run. Concurrent runners serialise on an advisory
 // lock and skip what the other run recorded. Rollback files (supabase/rollbacks) are never run here. Output names the
-// migration and the first database error line only. GO_MIGRATIONS_DIR overrides the folder; the tests use it.
+// migration and the first database message line only. GO_MIGRATIONS_DIR overrides the folder; the tests use it.
 
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createPgClient } from '../apps/api/src/pg-runtime.ts';
+import { textResultsOf } from '../apps/api/src/pg-executor.ts';
+import { formatResults } from '../packages/operations/src/sql-result-format.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.GO_MIGRATIONS_DIR ? resolve(process.env.GO_MIGRATIONS_DIR) : join(ROOT, 'supabase', 'migrations');
@@ -60,9 +65,6 @@ create table if not exists public.go_schema_migrations (
   applied_at timestamptz not null default now()
 );`;
 
-const READ_ARGS = ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'];
-const WRITE_ARGS = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-1', '-f', '-'];
-
 function fail(message) {
   process.stderr.write(`migrate: ${message}\n`);
   process.exit(1);
@@ -72,33 +74,36 @@ function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-function runPsql(argv, input) {
+// The first line of a database message, truncated. node-postgres messages carry no password; they can name a role or a
+// host. The statement text is never included.
+function firstError(error) {
+  const line = String(error?.message ?? '').split('\n')[0];
+  return (line || (error?.code ? `error ${error.code}` : 'no database message')).slice(0, 300);
+}
+
+// Every read runs in a read-only transaction, so a read cannot change the database even by mistake.
+async function readOnly(client, sql) {
+  await client.query('begin read only');
   try {
-    return execFileSync('psql', argv, {
-      input, encoding: 'utf8', maxBuffer: 1024 * 1024 * 64, stdio: ['pipe', 'pipe', 'pipe'],
-    });
+    const response = await client.query({ text: sql, rowMode: 'array' });
+    await client.query('commit');
+    return formatResults(textResultsOf(response));
   } catch (error) {
-    const stderr = String(error.stderr ?? '');
-    throw Object.assign(new Error('database call failed'), { stderr, code: error.code ?? '' });
+    await client.query('rollback').catch(() => undefined);
+    throw error;
   }
 }
 
-// Every statement in a read goes through a read-only session, so a read cannot change the database even by mistake.
-function readOnly(sql) {
-  return runPsql(READ_ARGS, `set session characteristics as transaction read only;\n${sql}\n`);
-}
-
-function writeInTransaction(sql) {
-  return runPsql(WRITE_ARGS, sql);
-}
-
-// Keeps the first PostgreSQL or psql error line (ERROR:, FATAL:, or psql's own "error:"). Never prints credentials:
-// psql does not echo the password, and only the message text after the label is kept, truncated to 300 characters.
-function firstError(error) {
-  if (error.code === 'ENOENT') return 'psql is not installed in this image';
-  const line = String(error.stderr ?? '').split('\n').find((text) => /(ERROR|FATAL):|psql: error:/.test(text)) ?? '';
-  const match = line.match(/(ERROR|FATAL):.*|error:.*/);
-  return (match ? match[0] : (error.code ? `process error ${error.code}` : 'no database message')).slice(0, 300);
+// One transaction. A failure in any statement rolls the whole text back and is rethrown with its message.
+async function writeInTransaction(client, sql) {
+  await client.query('begin');
+  try {
+    await client.query(sql);
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  }
 }
 
 // ---------------------------------------------------------------- arguments
@@ -136,16 +141,15 @@ if (baselineNames) {
   }
 }
 
-if (!process.env.PGDATABASE) fail('PGDATABASE must be set explicitly');
-
-// ---------------------------------------------------------------- ledger
-function ledgerExists() {
-  return readOnly(`select to_regclass('public.go_schema_migrations') is not null;`).trim() === 't';
+// ---------------------------------------------------------------- SQL built per migration
+// The ledger check. Migration names and checksums come from files in this repository and are validated above.
+async function ledgerExists(client) {
+  return (await readOnly(client, `select to_regclass('public.go_schema_migrations') is not null;`)).trim() === 't';
 }
 
-function readRecorded() {
-  if (!ledgerExists()) return new Map();
-  const rows = readOnly(`select name || ' ' || sha256 from public.go_schema_migrations order by name;`)
+async function readRecorded(client) {
+  if (!(await ledgerExists(client))) return new Map();
+  const rows = (await readOnly(client, `select name || ' ' || sha256 from public.go_schema_migrations order by name;`))
     .split('\n').filter((line) => line.trim() !== '');
   return new Map(rows.map((line) => line.trim().split(' ')));
 }
@@ -160,8 +164,8 @@ function verifyRecorded(recorded) {
   }
 }
 
-// One migration: lock, create the ledger if needed, refuse if already recorded (skip) or recorded with another
-// checksum (refuse), run the file, record it. All in one transaction because the caller runs this with psql -1.
+// One migration: lock, create the ledger if needed, skip if recorded with the same checksum, refuse if recorded with
+// another, run the file, record it. Run inside one transaction by writeInTransaction.
 function applySql(name, sha, body) {
   return [
     LEDGER,
@@ -203,48 +207,69 @@ end $$;`);
 }
 
 // ---------------------------------------------------------------- modes
-try {
-  if (mode === 'check') {
-    const ledger = ledgerExists();
-    const recorded = ledger ? readRecorded() : new Map();
-    verifyRecorded(recorded);
-    const pending = files.filter((name) => !recorded.has(name));
-    process.stdout.write(`${JSON.stringify({ mode, ledger: ledger ? 'present' : 'absent', recorded: [...recorded.keys()], pending })}\n`);
-  } else if (mode === 'baseline') {
-    const recorded = readRecorded();
-    verifyRecorded(recorded);
-    const entries = baselineNames.map((name) => ({ name, sha: local.get(name) }));
-    const toRecord = entries.filter((entry) => !recorded.has(entry.name)).map((entry) => entry.name);
-    const alreadyRecorded = entries.filter((entry) => recorded.has(entry.name)).map((entry) => entry.name);
-    if (toRecord.length) {
-      try {
-        writeInTransaction(baselineSql(entries));
-      } catch (error) {
-        fail(`baseline refused and rolled back (${firstError(error)}). Nothing was recorded.`);
-      }
-    }
-    process.stdout.write(`${JSON.stringify({ mode, recorded: toRecord, alreadyRecorded })}\n`);
-  } else {
-    const recorded = readRecorded();
-    verifyRecorded(recorded);
-    const pending = files.filter((name) => !recorded.has(name));
-    const applied = [];
-    const skipped = [];
-    for (const name of pending) {
-      const body = readFileSync(join(DIR, name), 'utf8');
-      try {
-        writeInTransaction(applySql(name, local.get(name), body));
-        applied.push(name);
-      } catch (error) {
-        if (String(error.stderr ?? '').includes('go-migrate-skip:')) {
-          skipped.push(name);
-          continue;
-        }
-        fail(`${name} was refused and rolled back (${firstError(error)}). ${applied.length} earlier migration(s) in this run were applied.`);
-      }
-    }
-    process.stdout.write(`${JSON.stringify({ mode, applied, skipped, alreadyApplied: recorded.size, total: files.length })}\n`);
+async function run() {
+  if (!process.env.PGDATABASE) fail('PGDATABASE must be set explicitly');
+
+  let client;
+  try {
+    client = createPgClient(process.env);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : 'configuration could not be read');
   }
-} catch (error) {
-  fail(`database call failed (${firstError(error)})`);
+  client.on('error', () => undefined);
+  try {
+    await client.connect();
+  } catch (error) {
+    fail(`database call failed (${firstError(error)})`);
+  }
+
+  try {
+    if (mode === 'check') {
+      const ledger = await ledgerExists(client);
+      const recorded = ledger ? await readRecorded(client) : new Map();
+      verifyRecorded(recorded);
+      const pending = files.filter((name) => !recorded.has(name));
+      process.stdout.write(`${JSON.stringify({ mode, ledger: ledger ? 'present' : 'absent', recorded: [...recorded.keys()], pending })}\n`);
+    } else if (mode === 'baseline') {
+      const recorded = await readRecorded(client);
+      verifyRecorded(recorded);
+      const entries = baselineNames.map((name) => ({ name, sha: local.get(name) }));
+      const toRecord = entries.filter((entry) => !recorded.has(entry.name)).map((entry) => entry.name);
+      const alreadyRecorded = entries.filter((entry) => recorded.has(entry.name)).map((entry) => entry.name);
+      if (toRecord.length) {
+        try {
+          await writeInTransaction(client, baselineSql(entries));
+        } catch (error) {
+          fail(`baseline refused and rolled back (${firstError(error)}). Nothing was recorded.`);
+        }
+      }
+      process.stdout.write(`${JSON.stringify({ mode, recorded: toRecord, alreadyRecorded })}\n`);
+    } else {
+      const recorded = await readRecorded(client);
+      verifyRecorded(recorded);
+      const pending = files.filter((name) => !recorded.has(name));
+      const applied = [];
+      const skipped = [];
+      for (const name of pending) {
+        const body = readFileSync(join(DIR, name), 'utf8');
+        try {
+          await writeInTransaction(client, applySql(name, local.get(name), body));
+          applied.push(name);
+        } catch (error) {
+          if (String(error?.message ?? '').includes('go-migrate-skip:')) {
+            skipped.push(name);
+            continue;
+          }
+          fail(`${name} was refused and rolled back (${firstError(error)}). ${applied.length} earlier migration(s) in this run were applied.`);
+        }
+      }
+      process.stdout.write(`${JSON.stringify({ mode, applied, skipped, alreadyApplied: recorded.size, total: files.length })}\n`);
+    }
+  } catch (error) {
+    fail(`database call failed (${firstError(error)})`);
+  } finally {
+    await client.end().catch(() => undefined);
+  }
 }
+
+await run();

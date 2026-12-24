@@ -1,14 +1,16 @@
-# GO API image for Render (Docker runtime). The API reaches PostgreSQL through the psql client, so the client is installed
-# here. Node runs the TypeScript sources directly (no build step). The container applies pending migrations, then starts.
-# Build context is the repository root (see deploy/render/api.yaml and docs/33-deployment.md).
+# GO API image for Render (Docker runtime). Node runs the TypeScript sources directly (no build step). The only runtime
+# package is the PostgreSQL driver (pg), installed from apps/api/package-lock.json with npm ci. No PostgreSQL client
+# binary is installed: the API, the expiry worker and the migration runner connect through the driver.
+# The container applies pending migrations, then starts the API. Build context is the repository root.
 FROM node:22.23.4-bookworm-slim
-
-RUN apt-get update \
- && apt-get install -y --no-install-recommends postgresql-client \
- && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production
 WORKDIR /app
+
+# Production dependencies first, so this layer is reused until the lockfile changes.
+COPY apps/api/package.json apps/api/package-lock.json apps/api/
+RUN cd apps/api && npm ci --omit=dev --no-audit --no-fund
+
 COPY . .
 USER node
 EXPOSE 3002
