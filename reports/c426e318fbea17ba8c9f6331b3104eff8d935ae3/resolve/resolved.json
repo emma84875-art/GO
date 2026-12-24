@@ -1,0 +1,6 @@
+{
+  "lockfileVersion": 3,
+  "pg": "8.23.1",
+  "integrity": "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ==",
+  "resolved": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz"
+}
