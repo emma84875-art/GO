@@ -1,4 +1,5 @@
-// TEMPORARY LOCAL TESTING ADAPTER. NOT PRODUCTION-READY.
+// TEST-ONLY ADAPTER. The API runtime and the migration runner use the pooled pg executor (apps/api/src/pg-executor.ts).
+// This psql-based executor is kept only for the integration test harness and must not be used at runtime.
 //
 // psqlExecutor runs each statement through the psql command-line client, with the SQL on standard input. It exists only
 // because no PostgreSQL driver can be installed in this environment (the npm registry is unreachable). It is not a

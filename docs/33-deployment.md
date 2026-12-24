@@ -18,7 +18,7 @@ No secret value appears in this repository or in this document. Each secret is e
 - Runtime: Docker. Dockerfile: `deploy/render/api.Dockerfile`. Docker build context: repository root.
 - Health check path: `/health`. Auto-deploy: off, so the owner approves each deploy.
 - Start: the image's command runs `scripts/migrate.mjs` (applies pending migrations, idempotent), then `apps/api/src/main.ts`. Render's free plan has no pre-deploy command, so migrations run at start.
-- The image contains the PostgreSQL client (`psql`). The API calls `psql` for every database operation.
+- The API and the migration runner use the `pg` driver (pinned exactly in `apps/api/package-lock.json`) through a bounded connection pool. The image contains no PostgreSQL client binary. Every database connection is TLS-verified against the Supabase CA certificate (`PGSSLMODE=verify-full`).
 - Port: Render sets `PORT`. The API reads it.
 
 ### 1.2 Web site (static)
@@ -40,7 +40,7 @@ Free services sleep after about 15 minutes without traffic. The first request af
 Requirements:
 
 1. Auth enabled. The API verifies Supabase Auth tokens with HS256. Confirm the project still signs tokens with the legacy JWT secret. If the project has moved to asymmetric signing keys, HS256 verification fails and the API needs changing first.
-2. Database connection: use the session pooler (IPv4), not the direct connection, because Render's free plan has no IPv6 route. Port `5432`. Username `postgres.<project-ref>`. SSL required.
+2. Database connection: use the session pooler (IPv4), not the direct connection, because Render's free plan has no IPv6 route. Port `5432`. Username `postgres.<project-ref>`. TLS with certificate and host name verification (`PGSSLMODE=verify-full`) using the Supabase CA certificate. Before the first deploy, the owner downloads the CA certificate from the Supabase dashboard (Project Settings, Database, SSL Configuration) and supplies its PEM text as `GO_PG_CA_CERT`. The API refuses to start without a CA. Certificate verification must not be disabled. The session pooler's requirements on this host and port are not verified from this repository and must be confirmed against the Supabase connect page before the first live connection.
 3. Schema state before the first API start:
    - On an empty project, the API's start command applies all 20 migrations in order.
    - `go-dev-free` already holds six of these migrations' objects, and its Supabase history has six rows. Run the read-only check first: `node --experimental-strip-types scripts/migrate.mjs --check`. It prints the ledger state, the recorded migrations and the pending ones, and changes nothing.
@@ -49,11 +49,11 @@ Requirements:
 4. Airport catalogue: the attached OurAirports file is not in the repository (12.8 MB). Import it once, from a workstation that has the file, after the migrations have run:
 
    ```
-   PGHOST=<session-pooler-host> PGPORT=5432 PGUSER=postgres.<project-ref> PGDATABASE=postgres PGSSLMODE=require \
+   PGHOST=<session-pooler-host> PGPORT=5432 PGUSER=postgres.<project-ref> PGDATABASE=postgres PGSSLMODE=verify-full PGSSLROOTCERT=<path-to-supabase-ca.crt> \
    node --experimental-strip-types scripts/import-airports.mjs --csv <path-to-airports.csv>
    ```
 
-   Supply `PGPASSWORD` from the dashboard in your shell. Do not type it into a shared log. The importer checks the file's SHA-256 against the pinned value (`feee91e9…b6b5c1`). A repeat run reports `already-published` and changes nothing.
+   The importer still runs `psql` (an operator tool, not the API runtime), so it needs the PostgreSQL client on the workstation. Supply `PGPASSWORD` from the dashboard in your shell. Do not type it into a shared log. The importer checks the file's SHA-256 against the pinned value (`feee91e9…b6b5c1`). A repeat run reports `already-published` and changes nothing.
 
 Row counts from the attached file (verified locally, the same importer): 86,476 records. Commercial (customer search) 4,009. IATA code but excluded type (heliport, seaplane base, balloonport, closed) 254. IATA code but no scheduled service 4,791. No IATA code 77,422.
 
@@ -78,7 +78,10 @@ Names, whether required, and where the value comes from. Values are never writte
 | `PGDATABASE` | blueprint | `postgres` |
 | `PGUSER` | dashboard, secret | `postgres.<project-ref>` |
 | `PGPASSWORD` | dashboard, secret | Supabase database password. |
-| `PGSSLMODE` | blueprint | `require` |
+| `PGSSLMODE` | blueprint | `verify-full`. Any other value is refused. |
+| `GO_PG_CA_CERT` | dashboard, secret: no | Supabase CA certificate as PEM text, from Project Settings, Database, SSL Configuration. The owner supplies it. Exactly one of this and `PGSSLROOTCERT` is required. |
+| `GO_PG_POOL_MAX` | blueprint | `5` (1 to 20). |
+| `GO_PG_CONNECT_TIMEOUT_MS`, `GO_PG_STATEMENT_TIMEOUT_MS` | optional | Defaults 5000 and 15000. |
 
 Optional, left unset: `API_HTTPS` (defaults to on), `API_MAX_BODY_BYTES`, `API_RATE_WINDOW_SECONDS`. `GO_DEV_JOURNEY`, `API_ALLOW_LOCAL_ORIGINS` and any `fixture` value are refused in production.
 
@@ -103,6 +106,7 @@ Because the sandbox cannot reach Render, the owner must do these in the Render d
 
 ## 5. What was verified locally, and how
 
+- Phase 1 driver verification (`.github/workflows/api-pg-driver.yml`, `scripts/ci/verify-phase1.sh`): runs in CI against a disposable PostgreSQL 17 server with TLS and verified CA. It checks the clean install, the exact `pg` pin, unit tests, migrations, the database suite, the pooled adapter (errors, timeouts, recovery, TLS), startup and worker with no psql on PATH, the Docker image, and that the frontend bundle and search service contain no driver. Results are published to the `ci-reports` branch. CI does not connect to Supabase.
 - Migration runner (`scripts/migrate.mjs`): applies all 20 migrations on an empty database; a second run applies none; `--check` changes nothing, including when the ledger is absent; `--baseline` accepts only the six verified names; an edited applied migration is refused; a failing migration rolls back completely and leaves no record; a six-migration database reconciles and then receives the rest. `scripts/migrate.test.mjs`, run by `scripts/test-db.sh`.
 - API production start: `GO_ENVIRONMENT=production` with the production start command (migrate, then serve). `/health` returns 200. CORS allows the listed origin and no other. Airport search returns 503 before import and exact results after it.
 - Importer: repeat runs are idempotent, a file with a different checksum is refused, and classifications match the counts in section 2.
