@@ -120,7 +120,7 @@ describe('verified TLS', { skip }, () => {
   });
 
   test('a host name that is not in the certificate is refused', async () => {
-    const pool = createPgPool({ ...process.env, PGHOST: '127.0.0.1', GO_PG_CONNECT_TIMEOUT_MS: '3000' });
+    const pool = createPgPool({ ...process.env, PGHOST: '127.0.0.2', GO_PG_CONNECT_TIMEOUT_MS: '3000' });
     pools.push(pool);
     await assert.rejects(pgExecutor(pool)('select 1'), (error: unknown) => error instanceof LedgerDatabaseError);
   });

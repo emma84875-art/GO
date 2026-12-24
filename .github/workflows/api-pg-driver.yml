@@ -130,6 +130,10 @@ jobs:
           docker build -f deploy/render/api.Dockerfile -t go-api:ci . > "$RUNNER_TEMP/report/docker-build.log" 2>&1
           if [[ $? -ne 0 ]]; then echo "FAIL  docker-build (see docker-build.log)" >> "$REPORT"; exit 0; fi
           echo "PASS  docker-build" >> "$REPORT"
+          export PGPASSWORD="$PG_CI_PASSWORD" PGHOST=localhost PGPORT=5432 PGUSER=postgres PGSSLMODE=verify-full PGSSLROOTCERT="$TLS/go-ci-ca.crt"
+          psql -X -q -d postgres -c "DROP DATABASE IF EXISTS booking_docker_test;" -c "CREATE DATABASE booking_docker_test;" \
+            && psql -X -q -v ON_ERROR_STOP=1 -d booking_docker_test -f supabase/tests/00_supabase_shim.sql
+          if [[ $? -ne 0 ]]; then echo "FAIL  docker-api-health (could not prepare the database)" >> "$REPORT"; exit 0; fi
           docker run -d --name go-api-ci --network host \
             -v "$TLS:/certs:ro" \
             -e GO_ENVIRONMENT=production -e API_ALLOWED_ORIGINS=https://go-web.example.test -e API_JWT_ISSUER=https://issuer.example.test \
@@ -138,7 +142,6 @@ jobs:
             -e PGHOST=localhost -e PGPORT=5432 -e PGUSER=postgres -e PGPASSWORD="$PG_CI_PASSWORD" -e PGDATABASE=booking_docker_test \
             -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/certs/go-ci-ca.crt \
             go-api:ci > /dev/null 2>&1
-          docker exec -i go-pg17 psql -U postgres -h 127.0.0.1 -X -q -c "DROP DATABASE IF EXISTS booking_docker_test;" -c "CREATE DATABASE booking_docker_test;" >/dev/null 2>&1
           ok=0
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:3002/health 2>/dev/null | grep -q '"status":"ok"'; then ok=1; break; fi

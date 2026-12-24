@@ -80,6 +80,7 @@ step adapter-integration bash -c "PG_ADAPTER_INTEGRATION=1 PGDATABASE='$MIGRATE_
 
 # ---- 6. API startup, health, expiry worker and migrations with no psql on PATH
 psql -X -q -d postgres -c "DROP DATABASE IF EXISTS ${API_DB};" -c "CREATE DATABASE ${API_DB};" >/dev/null 2>&1
+psql -X -q -v ON_ERROR_STOP=1 -d "$API_DB" -f supabase/tests/00_supabase_shim.sql >/dev/null 2>&1
 step migrate-for-api env -i PATH="$NODE_BIN_DIR" HOME="$HOME" PGHOST="$PGHOST" PGPORT="$PGPORT" PGUSER="$PGUSER" PGPASSWORD="$PGPASSWORD" \
   PGSSLMODE="$PGSSLMODE" PGSSLROOTCERT="$PGSSLROOTCERT" PGDATABASE="$API_DB" node "${NODE_FLAGS[@]}" scripts/migrate.mjs
 step psql-absent-from-path env -i PATH="$NODE_BIN_DIR" /bin/sh -c 'command -v psql && exit 1 || exit 0'
