@@ -64,3 +64,31 @@ describe('pgExecutor', () => {
     assert.equal(textResultsOf([{ command: 'DO', rows: [] }]).length, 1);
   });
 });
+
+// Authentication failure (SQLSTATE 28P01). Under psql, FATAL lines (including password failures) were not ERROR lines, so
+// the executor reported 'database_error'. The pooled driver reports the server's code. Both must stay invisible to clients:
+// the route layer maps only refusal codes, and everything else becomes a generic 500.
+describe('authentication failure', () => {
+  test('a password failure keeps its code, and the message names neither the password nor the host', async () => {
+    const pool = fakePool(() => { throw Object.assign(new Error('password authentication failed for user "postgres"'), { code: '28P01' }); });
+    await assert.rejects(pgExecutor(pool)('select 1;'), (error: unknown) => {
+      assert.ok(error instanceof LedgerDatabaseError);
+      assert.equal(error.code, '28P01');
+      assert.doesNotMatch(error.message, /password|postgres/);
+      return true;
+    });
+  });
+
+  test('a connection that fails without a SQLSTATE is database_error', async () => {
+    const pool = fakePool(() => { throw Object.assign(new Error('connect ECONNREFUSED 10.0.0.1:5432'), { code: 'ECONNREFUSED' }); });
+    await assert.rejects(pgExecutor(pool)('select 1;'), (error: unknown) => error instanceof LedgerDatabaseError && error.code === 'database_error');
+  });
+
+  test('a 28P01 is not a refusal: the store maps only known refusal codes, so the request becomes a generic 500', async () => {
+    const { runJsonStatement } = await import('../src/json-store.ts');
+    const { StoreRefusalError } = await import('../src/json-store.ts');
+    const pool = fakePool(() => { throw Object.assign(new Error('auth failed'), { code: '28P01' }); });
+    await assert.rejects(runJsonStatement(pgExecutor(pool), 'public.anything()'), (error: unknown) =>
+      error instanceof LedgerDatabaseError && !(error instanceof StoreRefusalError));
+  });
+});

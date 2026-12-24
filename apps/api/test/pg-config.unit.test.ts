@@ -72,3 +72,12 @@ describe('pgPoolSettings', () => {
     assert.equal(pgPoolSettings(env({ GO_PG_STATEMENT_TIMEOUT_MS: '250' })).statementTimeoutMillis, 250);
   });
 });
+
+describe('CA certificate text from a dashboard', () => {
+  test('literal \\n sequences in the PEM become line breaks, and the certificate still parses', () => {
+    const literal = CERT.replace(/\n/g, '\\n');
+    assert.ok(literal.includes('\\n'));
+    const settings = pgPoolSettings(env({ GO_PG_CA_CERT: literal }));
+    assert.equal(settings.ssl.ca, CERT.trimEnd());
+  });
+});

@@ -76,7 +76,7 @@ record "INFO  migrate-apply output: $(cat "$LOGS/migrate-apply.json" 2>/dev/null
 step db-suite bash scripts/test-db.sh
 
 # ---- 5. the pooled adapter against the disposable database
-step adapter-integration bash -c "PG_ADAPTER_INTEGRATION=1 PGDATABASE='$MIGRATE_DB' node ${NODE_FLAGS[*]} --test apps/api/test/pg-runtime.integration.test.ts"
+step adapter-integration bash -c "PG_ADAPTER_INTEGRATION=1 PGDATABASE='$MIGRATE_DB' node ${NODE_FLAGS[*]} --test --test-concurrency=1 apps/api/test/pg-runtime.integration.test.ts apps/api/test/executor-compat.integration.test.ts"
 
 # ---- 6. API startup, health, expiry worker and migrations with no psql on PATH
 psql -X -q -d postgres -c "DROP DATABASE IF EXISTS ${API_DB};" -c "CREATE DATABASE ${API_DB};" >/dev/null 2>&1

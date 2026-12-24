@@ -55,7 +55,9 @@ function caFrom(env: Env, readFile: (path: string) => string): string {
   if ((inline ? 1 : 0) + (path ? 1 : 0) !== 1) {
     throw new PgConfigError('set exactly one of GO_PG_CA_CERT (PEM text) or PGSSLROOTCERT (file path) for verified TLS');
   }
-  const pem = inline ?? readFile(path as string);
+  // A dashboard can store the PEM with literal \n sequences instead of line breaks. A PEM body has no backslashes, so they
+  // are turned back into line breaks before parsing. Without this the certificate would be corrupt and fail at connection.
+  const pem = (inline ?? readFile(path as string)).replace(/\\n/g, '\n');
   const match = PEM_CERTIFICATE.exec(pem);
   if (!match) throw new PgConfigError('the CA certificate is not a PEM certificate');
   return match[0];
