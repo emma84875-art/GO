@@ -1,0 +1,2 @@
+{"event":"database_check","result":"ok"}
+{"event":"started","port":3997,"environment":"production","flightSupplier":"none","hotelCatalogue":"none","carRentalCatalogue":"none","devJourney":false}

@@ -1,0 +1,189 @@
+TAP version 13
+# Subtest: single statements
+    # Subtest: a failing single statement gives the same SQLSTATE from both executors
+    ok 1 - a failing single statement gives the same SQLSTATE from both executors
+      ---
+      duration_ms: 41.030499
+      type: 'test'
+      ...
+    1..1
+ok 1 - single statements
+  ---
+  duration_ms: 70.53388
+  type: 'suite'
+  ...
+# Subtest: multi-statement calls: the known difference
+    # Subtest: psql keeps the statements before a failing one (autocommit per statement)
+    ok 1 - psql keeps the statements before a failing one (autocommit per statement)
+      ---
+      duration_ms: 50.76936
+      type: 'test'
+      ...
+    # Subtest: the pooled executor rolls back the whole call, including statements before the failure
+    ok 2 - the pooled executor rolls back the whole call, including statements before the failure
+      ---
+      duration_ms: 11.960468
+      type: 'test'
+      ...
+    # Subtest: an explicit transaction inside one call commits as a whole in both executors
+    ok 3 - an explicit transaction inside one call commits as a whole in both executors
+      ---
+      duration_ms: 75.818754
+      type: 'test'
+      ...
+    # Subtest: an explicit transaction that fails part way leaves nothing in either executor
+    ok 4 - an explicit transaction that fails part way leaves nothing in either executor
+      ---
+      duration_ms: 81.186213
+      type: 'test'
+      ...
+    1..4
+ok 2 - multi-statement calls: the known difference
+  ---
+  duration_ms: 220.297636
+  type: 'suite'
+  ...
+# Subtest: development customer set-up (the one production multi-statement call)
+    # Subtest: both executors create the development customer, and a second call is a no-op
+    ok 1 - both executors create the development customer, and a second call is a no-op
+      ---
+      duration_ms: 51.069809
+      type: 'test'
+      ...
+    # Subtest: when the profile insert fails: psql keeps the auth row, the pooled executor keeps neither row
+    ok 2 - when the profile insert fails: psql keeps the auth row, the pooled executor keeps neither row
+      ---
+      duration_ms: 57.071421
+      type: 'test'
+      ...
+    1..2
+ok 3 - development customer set-up (the one production multi-statement call)
+  ---
+  duration_ms: 108.59344
+  type: 'suite'
+  ...
+# Subtest: text output matches psql
+    # Subtest: scalars, NULL, booleans, numerics, bytea, JSON, dates and arrays print as psql prints them
+    ok 1 - scalars, NULL, booleans, numerics, bytea, JSON, dates and arrays print as psql prints them
+      ---
+      duration_ms: 66.468296
+      type: 'test'
+      ...
+    # Subtest: several result sets and an empty result print as psql prints them
+    ok 2 - several result sets and an empty result print as psql prints them
+      ---
+      duration_ms: 37.285609
+      type: 'test'
+      ...
+    1..2
+ok 4 - text output matches psql
+  ---
+  duration_ms: 104.755978
+  type: 'suite'
+  ...
+# Subtest: errors
+    # Subtest: a SQLSTATE from the server is the ledger code, and the message names no SQL
+    ok 1 - a SQLSTATE from the server is the ledger code, and the message names no SQL
+      ---
+      duration_ms: 2.465978
+      type: 'test'
+      ...
+    # Subtest: division by zero reports 22012
+    ok 2 - division by zero reports 22012
+      ---
+      duration_ms: 10.727774
+      type: 'test'
+      ...
+    # Subtest: a refused connection is database_error, with no SQLSTATE
+    ok 3 - a refused connection is database_error, with no SQLSTATE
+      ---
+      duration_ms: 2.590312
+      type: 'test'
+      ...
+    1..3
+ok 5 - errors
+  ---
+  duration_ms: 16.084578
+  type: 'suite'
+  ...
+# Subtest: transactions
+    # Subtest: a multi-statement call that fails part way leaves nothing behind (one implicit transaction)
+    ok 1 - a multi-statement call that fails part way leaves nothing behind (one implicit transaction)
+      ---
+      duration_ms: 16.982881
+      type: 'test'
+      ...
+    # Subtest: an explicit transaction inside one call commits as a whole
+    ok 2 - an explicit transaction inside one call commits as a whole
+      ---
+      duration_ms: 3.297517
+      type: 'test'
+      ...
+    1..2
+ok 6 - transactions
+  ---
+  duration_ms: 20.611078
+  type: 'suite'
+  ...
+# go-api: a database client failed and was dropped (no details are printed)
+# Subtest: pool recovery and timeouts
+    # Subtest: after a backend is terminated, the next call succeeds on a new connection
+    ok 1 - after a backend is terminated, the next call succeeds on a new connection
+      ---
+      duration_ms: 218.593926
+      type: 'test'
+      ...
+    # Subtest: a statement longer than the configured timeout is cancelled with 57014
+    ok 2 - a statement longer than the configured timeout is cancelled with 57014
+      ---
+      duration_ms: 309.222511
+      type: 'test'
+      ...
+    # Subtest: after the pool is ended, calls fail cleanly rather than hanging
+    ok 3 - after the pool is ended, calls fail cleanly rather than hanging
+      ---
+      duration_ms: 0.772162
+      type: 'test'
+      ...
+    1..3
+ok 7 - pool recovery and timeouts
+  ---
+  duration_ms: 528.866991
+  type: 'suite'
+  ...
+# Subtest: verified TLS
+    # Subtest: a CA that did not sign the server certificate is refused
+    ok 1 - a CA that did not sign the server certificate is refused
+      ---
+      duration_ms: 6.417673
+      type: 'test'
+      ...
+# (node:11394) [DEP0123] DeprecationWarning: Setting the TLS ServerName to an IP address is not permitted by RFC 6066. This will be ignored in a future version.
+# (Use `node --trace-deprecation ...` to show where the warning was created)
+    # Subtest: a host name that is not in the certificate is refused
+    ok 2 - a host name that is not in the certificate is refused
+      ---
+      duration_ms: 5.157604
+      type: 'test'
+      ...
+    # Subtest: the pool connection is encrypted (pg_stat_ssl reports ssl for the backend)
+    ok 3 - the pool connection is encrypted (pg_stat_ssl reports ssl for the backend)
+      ---
+      duration_ms: 2.181457
+      type: 'test'
+      ...
+    1..3
+ok 8 - verified TLS
+  ---
+  duration_ms: 14.035767
+  type: 'suite'
+  ...
+1..8
+# tests 20
+# suites 8
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1315.17813

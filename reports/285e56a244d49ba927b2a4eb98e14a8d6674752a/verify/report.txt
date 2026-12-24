@@ -1,0 +1,23 @@
+CONTEXT node=v22.23.4 npm=10.9.9 psql=psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)
+CONTEXT server=17.12 (Debian 17.12-1.pgdg13+1) ssl=t
+CONTEXT pg_dependency=8.23.1
+PASS  clean-install
+PASS  lock-pins-exact-pg
+PASS  unit-tests
+PASS  migrate-apply-fresh
+PASS  migrate-idempotent
+PASS  migrate-check
+INFO  migrate-apply output: {"mode":"apply","applied":["20261112000000_initial_schema.sql","20261119000000_phase14_security.sql","20261119120000_function_hardening.sql","20261122000000_auth_roles_and_mfa.sql","20261122130000_trigger_privileges.sql","20261122150000_super_admin_mfa_reset.sql","20261126000000_booking_lifecycle.sq
+PASS  db-suite
+PASS  adapter-integration
+PASS  migrate-for-api
+PASS  psql-absent-from-path
+PASS  worker-without-psql
+PASS  api-start-health-shutdown
+PASS  startup-invalid-credentials
+PASS  startup-db-unavailable
+PASS  runtime-free-of-psql
+PASS  frontend-build-and-search
+DONE failed=0
+PASS  docker-build
+PASS  docker-api-health (migrations applied, /health ok)
