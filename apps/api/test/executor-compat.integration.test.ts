@@ -103,14 +103,17 @@ describe('development customer set-up (the one production multi-statement call)'
   test('when the profile insert fails: psql keeps the auth row, the pooled executor keeps neither row', async () => {
     await deleteDevCustomer(newExecutor);
     await newExecutor(
+      // Blocks only the statement's own profile insert (trigger depth 1). The profile that on_auth_user_created creates
+      // when the auth row is inserted runs one trigger deeper (depth 2) and is allowed, so statement 1 succeeds and
+      // statement 2 fails. That is the partial-call case this test is about.
       `create or replace function public.pg_adapter_probe_block_dev() returns trigger language plpgsql as $$
-       begin if new.id = '${DEV_CUSTOMER_ID}' then raise exception 'blocked for test'; end if; return new; end $$;` +
+       begin if pg_trigger_depth() = 1 and new.id = '${DEV_CUSTOMER_ID}' then raise exception 'blocked for test'; end if; return new; end $$;` +
         `drop trigger if exists pg_adapter_probe_block_dev on public.profiles;` +
         `create trigger pg_adapter_probe_block_dev before insert on public.profiles for each row execute function public.pg_adapter_probe_block_dev();`,
     );
     try {
       await assert.rejects(ensureDevCustomer(oldExecutor), LedgerDatabaseError);
-      assert.equal(await devUserExists(newExecutor), true, 'psql autocommits the auth row before the profile fails');
+      assert.equal(await devUserExists(newExecutor), true, 'psql autocommits the auth row (statement 1) before the second statement fails');
       await deleteDevCustomer(newExecutor);
       await assert.rejects(ensureDevCustomer(newExecutor), LedgerDatabaseError);
       assert.equal(await devUserExists(newExecutor), false, 'the pooled executor rolls back the auth row with the failed call');
