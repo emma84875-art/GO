@@ -1,0 +1,15 @@
+{
+  "name": "@go/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GO design tokens: brand colours, typography, spacing, sizing, radii, shadows, breakpoints, layout and themes. Framework-independent.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/design-tokens.test.ts"
+  },
+  "license": "UNLICENSED"
+}
