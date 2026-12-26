@@ -6,6 +6,12 @@ TypeScript with no framework dependency: no React, React Native or Expo is impor
 Status: milestone 1 (foundations only). Nothing in the live website uses this package yet. The website
 keeps using `packages/ui/src/tokens.css` until its replacement passes feature and regression testing.
 
+**Identity status (v5.2).** The definitive GO palette is Midnight `#17324D`, Cobalt `#2447D8`, Jade `#0F766E`,
+Warm Amber `#FFB86B`, Cloud White `#F5F7FA` and Graphite `#171923`, specified in `docs/34-design-system-specification.md`.
+The values in this package still implement the superseded purple and orange palette, and the sections below that
+describe purple and orange as approved describe that superseded state. They will be migrated only after the owner
+approves the migration sequence in `docs/34` (Part B, section 9). Do not treat the purple or orange values as active.
+
 ## What it contains
 
 | Module | Contents |
@@ -20,9 +26,9 @@ keeps using `packages/ui/src/tokens.css` until its replacement passes feature an
 
 Every group is labelled in its source comment:
 
-- **APPROVED.** Brand Purple `#512584`, Brand Orange `#FF5738`, White `#FFFFFF` (owner decision, 12 Nov 2026, recorded in `docs/09-brand-identity.md`). Inter typeface with system fallbacks (`docs/09`, line 22).
+- **SUPERSEDED (was approved on 12 Nov 2026; not active).** Brand Purple `#512584`, Brand Orange `#FF5738`, White `#FFFFFF` (owner decision, 12 Nov 2026, recorded in `docs/09-brand-identity.md`). Inter typeface with system fallbacks (`docs/09`, line 22).
 - **IN REPOSITORY, NOT SEPARATELY APPROVED.** Radii 6, 12 and 20 px, matching `packages/ui/src/tokens.css`.
-- **PROVISIONAL.** Dark background `#2B1248`, dark surface `#3B1B63`, ink on orange `#1A0B2E`. Recorded as provisional in the same document, awaiting owner approval.
+- **SUPERSEDED (provisional; not active).** Dark background `#2B1248`, dark surface `#3B1B63`, ink on orange `#1A0B2E`. Recorded as provisional in the same document, awaiting owner approval.
 - **PROPOSED.** Type scale, spacing scale, sizing, pill radius, shadows, breakpoints, layout grid, muted text on dark, and the status colours. Written from the blueprint and not yet approved.
 
 ## Accessibility rules
@@ -45,7 +51,7 @@ Usage rules, enforced by the tests:
 ```ts
 import { lightTheme, darkTheme, typeScale, spacing, cssVariables } from '@go/design-tokens';
 
-const primary = lightTheme.primary; // '#512584'
+const primary = lightTheme.primary; // '#512584' (superseded value, migration pending)
 const bodyStyle = typeScale.body;   // { fontSize: 16, lineHeight: 24, fontWeight: 400 }
 const css = cssVariables();         // CSS custom properties, for a future build step
 ```

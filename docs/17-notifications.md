@@ -86,10 +86,14 @@ boundary. They will not be connected without the owner's approval and a paid-ser
 
 ## 6. Brand
 
-Templates use the approved identity in docs/09: Brand Purple #512584 for the header, Brand Orange #FF5738
-for the call to action, and ink #1A0B2E for the button label. White on orange is not used because it
-fails text contrast (3.15:1). Ink on orange is 5.90:1. The derived dark shades (#2B1248 and #3B1B63) are
-not used, because the owner has not approved them. The logo is provisional and is not embedded.
+The definitive identity is the Midnight, Cobalt and Jade palette in docs/09 and docs/34. The purple and
+orange palette that the templates still use is superseded. The current templates (in `packages/notify/src/render.ts`)
+have not been migrated yet. Migration is a separate, approved step (docs/34, Part B, section 9). Until then:
+- Use the definitive values for any new template: Cobalt `#2447D8` for the call to action with a white label
+  (7.08:1), Midnight `#17324D` for the header band with cloud text (12.23:1). Do not use amber for text or
+  as the primary button.
+- Status messages in templates carry an icon and a text label.
+The logo is provisional and is not embedded.
 
 ## 7. Tests
 
