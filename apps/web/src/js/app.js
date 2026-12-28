@@ -67,9 +67,10 @@ async function refreshProfile() {
 }
 
 function renderNav() {
+  // The header is a midnight brand band in both themes, so it always uses the white wordmark.
+  // The wordmark is provisional artwork (docs/09, section 4): not a final trademark.
   const brand = el('a', { href: '#/', class: 'brand', 'aria-label': 'GO home' }, [
-    el('img', { src: 'img/go-wordmark-purple.svg', alt: 'GO', class: 'logo logo-light', width: '96', height: '48' }),
-    el('img', { src: 'img/go-wordmark-white.svg', alt: '', class: 'logo logo-dark', width: '96', height: '48' }),
+    el('img', { src: 'img/go-wordmark-white.svg', alt: 'GO', class: 'logo', width: '96', height: '48' }),
   ]);
   const links = [brand, el('a', { href: '#/search', text: 'Search flights' }), el('a', { href: '#/hotels', text: 'Search hotels' }), el('a', { href: '#/car-rentals', text: 'Rent a car' }), el('a', { href: '#/holidays', text: 'Holidays' }), el('a', { href: '#/cruises', text: 'Cruises' })];
   if (profile || hasDevSession()) {

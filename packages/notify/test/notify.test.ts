@@ -113,15 +113,16 @@ describe('rendering and escaping', () => {
     }
   });
 
-  test('the layout is responsive, uses the 600px card, and uses only the approved brand colours', () => {
+  test('the layout is responsive, uses the 600px card, and uses only the v5.2 brand colours', () => {
     const out = renderTemplate('booking_received', { bookingReference: 'ABC234' }, CTX);
     assert.match(out.html, /name="viewport"/);
     assert.match(out.html, /max-width:600px/);
     assert.match(out.html, /@media only screen and \(max-width:600px\)/);
-    assert.match(out.html, /#512584/);
-    assert.match(out.html, /#FF5738/);
-    // The orange button label is ink (#1A0B2E), not white, because white on orange fails contrast.
-    assert.match(out.html, /color:#1A0B2E;text-decoration:none/);
+    assert.match(out.html, /#17324D/);
+    assert.match(out.html, /#2447D8/);
+    assert.doesNotMatch(out.html, /#512584|#FF5738|#1A0B2E|#2B1248/i);
+    // The cobalt call-to-action carries a white label (7.08:1).
+    assert.match(out.html, /color:#FFFFFF;text-decoration:none/);
   });
 
   test('injected markup in dynamic text is escaped, never rendered', () => {

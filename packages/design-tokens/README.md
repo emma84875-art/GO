@@ -8,9 +8,10 @@ keeps using `packages/ui/src/tokens.css` until its replacement passes feature an
 
 **Identity status (v5.2).** The definitive GO palette is Midnight `#17324D`, Cobalt `#2447D8`, Jade `#0F766E`,
 Warm Amber `#FFB86B`, Cloud White `#F5F7FA` and Graphite `#171923`, specified in `docs/34-design-system-specification.md`.
-The values in this package still implement the superseded purple and orange palette, and the sections below that
-describe purple and orange as approved describe that superseded state. They will be migrated only after the owner
-approves the migration sequence in `docs/34` (Part B, section 9). Do not treat the purple or orange values as active.
+**Implementation status.** The values in this package now implement the v5.2 palette, and the same values are used
+by the live website (`packages/ui/src/tokens.css`), the notification templates and the travel illustrations. A test
+in `test/design-tokens.test.ts` fails if the website token file drifts from this package. The purple and orange
+entries described below are historical only; they are not active and must not be reintroduced.
 
 ## What it contains
 
@@ -41,9 +42,9 @@ Every colour pair the themes use is measured in the tests against these threshol
 
 Usage rules, enforced by the tests:
 
-- Purple is never text, a link or a control on the dark theme. It measures 1.52:1 on the dark background.
-- Orange is never text on the light theme. White on orange is 3.15:1, so labels on orange use the ink colour `#1A0B2E` (5.90:1).
-- Orange is never text on a dark surface. It measures 4.38:1 there, so links on surfaces are white and underlined.
+- Cobalt is never text, a link or a focus ring on the dark theme. Dark links and focus use `#AFC0FF`.
+- Amber is never text or a boundary on the light theme. Light warning text is the darker `#9A5B00`.
+- Labels on amber use Graphite `#171923` (10.27:1). Labels on cobalt and jade use white.
 - Light and dark themes define the same token names, so a component written against one works against the other.
 
 ## Using it
@@ -51,7 +52,7 @@ Usage rules, enforced by the tests:
 ```ts
 import { lightTheme, darkTheme, typeScale, spacing, cssVariables } from '@go/design-tokens';
 
-const primary = lightTheme.primary; // '#512584' (superseded value, migration pending)
+const primary = lightTheme.primary; // '#2447D8' (Cobalt)
 const bodyStyle = typeScale.body;   // { fontSize: 16, lineHeight: 24, fontWeight: 400 }
 const css = cssVariables();         // CSS custom properties, for a future build step
 ```

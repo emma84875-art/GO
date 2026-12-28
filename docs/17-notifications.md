@@ -86,9 +86,10 @@ boundary. They will not be connected without the owner's approval and a paid-ser
 
 ## 6. Brand
 
-The definitive identity is the Midnight, Cobalt and Jade palette in docs/09 and docs/34. The purple and
-orange palette that the templates still use is superseded. The current templates (in `packages/notify/src/render.ts`)
-have not been migrated yet. Migration is a separate, approved step (docs/34, Part B, section 9). Until then:
+The definitive identity is the Midnight, Cobalt and Jade palette in docs/09 and docs/34. The templates in
+`packages/notify/src/render.ts` now use it: Midnight `#17324D` header band with a white wordmark, Cobalt `#2447D8`
+call to action with a white label, Graphite `#171923` body text and Cloud `#F5F7FA` page. The purple and orange
+values are retired. For any new template:
 - Use the definitive values for any new template: Cobalt `#2447D8` for the call to action with a white label
   (7.08:1), Midnight `#17324D` for the header band with cloud text (12.23:1). Do not use amber for text or
   as the primary button.

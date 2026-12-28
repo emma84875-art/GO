@@ -4,10 +4,12 @@ Status: **Definitive palette (v5.2).** The Midnight, Cobalt and Jade identity is
 
 Full specification: `docs/34-design-system-specification.md` (brand and design tokens). Accessibility record: `docs/35-accessibility-verification.md`. Platform coverage: `docs/36-platform-coverage.md`. Typography licence: `docs/37-typography-licence.md`.
 
-Files:
-- `packages/design-tokens/`: the planned source of tokens. Its current values are still the superseded palette until the migration in `docs/34` (Part B, section 9) is approved and carried out.
-- `packages/ui/src/tokens.css`: the live website tokens. Still superseded until the website migration is approved.
-- `brand/logo/`: logo files. The wordmark and app icon still use the superseded purple and need replacing (see open items).
+Files (migrated to v5.2 on branch `feature/brand-identity-website`):
+- `packages/design-tokens/`: the token source. Values are v5.2; the drift test keeps the website file in step.
+- `packages/ui/src/tokens.css`: the live website tokens, v5.2 light and dark.
+- `apps/web/src/styles.css`, `apps/web/src/js/app.js`: website styling and header. The header is a midnight band with the white wordmark.
+- `brand/logo/`, `apps/web/src/img/`: wordmark and app icon in midnight and white, provisional artwork. Travel illustrations recoloured from the retired navy, teal and champagne values to the six brand colours.
+- `packages/notify/`: notification templates use midnight, cobalt and graphite.
 
 ---
 
@@ -44,14 +46,13 @@ These values are recorded for history. Do not use them.
 | Purple, orange and white (12 Nov 2026) | Brand Purple `#512584`, Brand Orange `#FF5738`, White `#FFFFFF`, dark background `#2B1248`, dark surface `#3B1B63`, ink `#1A0B2E` | **Superseded** by the definitive palette in section 1 |
 | Midnight Navy and Deep Teal (earlier) | Midnight Navy `#142B3D`, Deep Teal `#006B64`, Sea Glass `#72D6C8`, Champagne `#B68D5D`, Porcelain `#F6F7F5`, surface `#1B3749` | **Superseded** |
 
-The purple and orange values still appear in the following files until the migration is approved. This is a known, tracked gap (`docs/34`, Part B, section B12):
-`packages/design-tokens/src/palette.ts`, `packages/design-tokens/src/tokens.ts`, `packages/design-tokens/test/design-tokens.test.ts`, `packages/design-tokens/README.md`, `packages/ui/src/tokens.css`, `apps/web/src/styles.css`, `apps/web/src/vendor/tokens.css`, `apps/web/src/js/app.js`, `packages/notify/src/render.ts`, `packages/notify/test/notify.test.ts`, the logo SVG files in `brand/logo/`, and `apps/web/src/img/go-wordmark-purple.svg`.
+The retired purple and orange values no longer appear in active token, style, template or logo files. They remain only in documentation that records the history, in the design-token test that asserts they are absent, and in the superseded-value comments of `packages/design-tokens/src/palette.ts`.
 
 ## 4. Logo: open
 
 - The earlier first-pass mark (Sea Glass arc) is withdrawn.
 - Concept B (gateway arch with departure line) is recommended, subject to a trademark and similarity search. Concept A (monogram G) is at risk of resembling a major search brand's G. Concept C (route points) fails at small sizes. Concept files: `brand/concepts/`.
-- The "GO" wordmark and app icon were provisional recreations in purple. They must be replaced once the logo direction is approved and master artwork is supplied. They must not be used as final.
+- The "GO" wordmark and app icon are provisional recreations, now drawn in midnight (with an amber accent on the icon). They must be replaced once the logo direction is approved and master artwork is supplied. They must not be used as final, and no logo approval is implied.
 - Trademark: the name "GO" and the G letterform are not cleared. A trademark search by counsel is outstanding (`docs/10`).
 
 ## 5. Open items
@@ -60,7 +61,7 @@ The purple and orange values still appear in the following files until the migra
 2. Trademark and similarity searches for the name and the chosen mark (`docs/10`).
 3. Approve the warning and error hues as additional tokens (`docs/34`, Part A, section 8).
 4. Inter licence verification before bundling (`docs/37`).
-5. Migration of the superseded values, in the order set out in `docs/34`, Part B, section 9. Requires separate approval for each step.
+5. Migration of the superseded values: implemented on `feature/brand-identity-website` (website, notifications, tokens, logo and illustrations). Human visual and screen-reader review and merge approval are still required.
 
 ## Update history
 

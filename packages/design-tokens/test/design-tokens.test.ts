@@ -17,45 +17,76 @@ import {
   breakpoints,
   layout,
   typeScale,
+  linkStyle,
   cssVariables,
   type ColourTheme,
 } from '../src/index.ts';
 
 const HEX = /^#[0-9A-F]{6}$/;
 
-// Pairs the theme relies on. Each is measured, not assumed.
-type Pair = { name: string; fg: string; bg: string; use: 'text' | 'large-text' | 'non-text' };
+// Superseded values. None may appear in the palette, the themes or the live website tokens.
+const RETIRED = [
+  '#512584', // purple (12 Nov 2026 identity)
+  '#FF5738', // orange
+  '#2B1248', // purple dark background
+  '#3B1B63', // purple dark surface
+  '#1A0B2E', // orange ink
+  '#142B3D', // navy (earlier identity)
+  '#006B64', // deep teal
+  '#72D6C8', // sea glass
+  '#B68D5D', // champagne
+  '#F6F7F5', // porcelain
+];
+
+type Pair = { name: string; fg: string; bg: string; use: 'text' | 'non-text' };
 
 function textPairs(theme: ColourTheme, label: string): Pair[] {
+  const on = (fgKey: keyof ColourTheme, bgKey: keyof ColourTheme, name: string): Pair => ({
+    name: `${label} ${name}`,
+    fg: theme[fgKey],
+    bg: theme[bgKey],
+    use: 'text',
+  });
   return [
-    { name: `${label} text on background`, fg: theme.text, bg: theme.background, use: 'text' },
-    { name: `${label} text on surface`, fg: theme.textOnSurface, bg: theme.surface, use: 'text' },
-    { name: `${label} muted text on background`, fg: theme.textMuted, bg: theme.background, use: 'text' },
-    { name: `${label} muted text on surface`, fg: theme.textMuted, bg: theme.surface, use: 'text' },
-    { name: `${label} link on background`, fg: theme.link, bg: theme.background, use: 'text' },
-    { name: `${label} link on surface`, fg: theme.linkOnSurface, bg: theme.surface, use: 'text' },
-    { name: `${label} label on primary`, fg: theme.onPrimary, bg: theme.primary, use: 'text' },
-    { name: `${label} label on highlight`, fg: theme.onHighlight, bg: theme.highlight, use: 'text' },
-    { name: `${label} inverse text on primary`, fg: theme.textInverse, bg: theme.primary, use: 'text' },
-    { name: `${label} success text on surface`, fg: theme.success, bg: theme.surface, use: 'text' },
-    { name: `${label} warning text on surface`, fg: theme.warning, bg: theme.surface, use: 'text' },
-    { name: `${label} error text on surface`, fg: theme.error, bg: theme.surface, use: 'text' },
-    { name: `${label} info text on surface`, fg: theme.info, bg: theme.surface, use: 'text' },
-    { name: `${label} success text on background`, fg: theme.success, bg: theme.background, use: 'text' },
-    { name: `${label} warning text on background`, fg: theme.warning, bg: theme.background, use: 'text' },
-    { name: `${label} error text on background`, fg: theme.error, bg: theme.background, use: 'text' },
-    { name: `${label} info text on background`, fg: theme.info, bg: theme.background, use: 'text' },
+    on('text', 'background', 'text on background'),
+    on('text', 'surface', 'text on surface'),
+    on('text', 'raised', 'text on raised surface'),
+    on('textSecondary', 'background', 'secondary text on background'),
+    on('textSecondary', 'surface', 'secondary text on surface'),
+    on('textSecondary', 'raised', 'secondary text on raised surface'),
+    on('link', 'background', 'link on background'),
+    on('link', 'surface', 'link on surface'),
+    on('link', 'raised', 'link on raised surface'),
+    on('linkHover', 'surface', 'link hover on surface'),
+    on('onPrimary', 'primary', 'label on primary'),
+    on('onPrimary', 'primaryHover', 'label on primary hover'),
+    on('onPrimary', 'primaryPressed', 'label on primary pressed'),
+    on('onSecondary', 'secondary', 'label on secondary'),
+    on('onSecondary', 'secondaryHover', 'label on secondary hover'),
+    on('onSecondary', 'secondaryPressed', 'label on secondary pressed'),
+    on('onAccent', 'accent', 'label on accent'),
+    on('onAccent', 'accentHover', 'label on accent hover'),
+    on('onAccent', 'accentPressed', 'label on accent pressed'),
+    on('onBrandBand', 'brandBand', 'text on brand band'),
+    on('success', 'surface', 'success text on surface'),
+    on('success', 'background', 'success text on background'),
+    on('info', 'surface', 'info text on surface'),
+    on('info', 'background', 'info text on background'),
+    on('warning', 'surface', 'warning text on surface'),
+    on('warning', 'background', 'warning text on background'),
+    on('error', 'surface', 'error text on surface'),
+    on('error', 'background', 'error text on background'),
+    on('disabledText', 'disabledFill', 'disabled text on disabled fill'),
   ];
 }
 
 function nonTextPairs(theme: ColourTheme, label: string): Pair[] {
   return [
-    { name: `${label} focus ring on background`, fg: theme.focus, bg: theme.background, use: 'non-text' },
-    { name: `${label} focus ring on surface`, fg: theme.focus, bg: theme.surface, use: 'non-text' },
-    { name: `${label} border on background`, fg: theme.border, bg: theme.background, use: 'non-text' },
-    { name: `${label} border on surface`, fg: theme.border, bg: theme.surface, use: 'non-text' },
-    { name: `${label} primary control on background`, fg: theme.primary, bg: theme.background, use: 'non-text' },
-    { name: `${label} accent on background`, fg: theme.accent, bg: theme.background, use: 'non-text' },
+    { name: `${label} focus on background`, fg: theme.focus, bg: theme.background, use: 'non-text' },
+    { name: `${label} focus on surface`, fg: theme.focus, bg: theme.surface, use: 'non-text' },
+    { name: `${label} control border on background`, fg: theme.controlBorder, bg: theme.background, use: 'non-text' },
+    { name: `${label} control border on surface`, fg: theme.controlBorder, bg: theme.surface, use: 'non-text' },
+    { name: `${label} control border on raised surface`, fg: theme.controlBorder, bg: theme.raised, use: 'non-text' },
   ];
 }
 
@@ -66,26 +97,33 @@ describe('palette', () => {
     }
   });
 
-  test('approved brand colours match the repository theme file (no drift)', () => {
-    const css = readFileSync(fileURLToPath(new URL('../../ui/src/tokens.css', import.meta.url)), 'utf8');
-    for (const hex of [palette.brandPurple.hex, palette.brandOrange.hex, palette.white.hex]) {
-      assert.match(css, new RegExp(hex, 'i'), `packages/ui/src/tokens.css must contain ${hex}`);
-    }
-    for (const hex of [palette.darkBackground.hex, palette.darkSurface.hex, palette.orangeInk.hex]) {
-      assert.match(css, new RegExp(hex, 'i'), `provisional ${hex} must match packages/ui/src/tokens.css`);
-    }
+  test('the six brand colours are exactly the v5.2 values', () => {
+    assert.equal(palette.midnight.hex, '#17324D');
+    assert.equal(palette.cobalt.hex, '#2447D8');
+    assert.equal(palette.jade.hex, '#0F766E');
+    assert.equal(palette.amber.hex, '#FFB86B');
+    assert.equal(palette.cloud.hex, '#F5F7FA');
+    assert.equal(palette.graphite.hex, '#171923');
   });
 
-  test('approved and provisional status is recorded for every swatch', () => {
-    const approved = Object.values(palette).filter((s) => s.status === 'approved').map((s) => s.hex);
-    assert.deepEqual(approved.sort(), ['#512584', '#FF5738', '#FFFFFF'].sort());
+  test('no retired purple, orange, navy or teal value remains in the palette', () => {
+    const values = Object.values(palette).map((s) => s.hex);
+    for (const hex of RETIRED) assert.ok(!values.includes(hex), `${hex} is retired`);
+  });
+
+  test('the white and approved status values carry approved status', () => {
+    assert.equal(palette.white.status, 'approved');
+    assert.equal(palette.warningLight.status, 'approved');
+    assert.equal(palette.errorLight.status, 'approved');
+    assert.equal(palette.successDark.status, 'approved');
+    assert.equal(palette.errorDark.status, 'approved');
   });
 });
 
 describe('contrast calculation', () => {
   test('black on white is 21:1 and identical colours are 1:1', () => {
     assert.equal(contrastRatio('#000000', '#FFFFFF'), 21);
-    assert.equal(contrastRatio('#512584', '#512584'), 1);
+    assert.equal(contrastRatio('#2447D8', '#2447D8'), 1);
   });
 
   test('relative luminance of white is 1 and of black is 0', () => {
@@ -94,23 +132,20 @@ describe('contrast calculation', () => {
   });
 
   test('ratio is symmetric', () => {
-    assert.equal(contrastRatio('#512584', '#FFFFFF'), contrastRatio('#FFFFFF', '#512584'));
+    assert.equal(contrastRatio('#2447D8', '#FFFFFF'), contrastRatio('#FFFFFF', '#2447D8'));
   });
 
-  test('documented ratios match the calculation (docs/09 and tokens.css)', () => {
-    assert.equal(contrastRatio(palette.brandPurple.hex, palette.white.hex), 10.78);
-    assert.equal(contrastRatio(palette.white.hex, palette.brandOrange.hex), 3.15);
-    assert.equal(contrastRatio(palette.orangeInk.hex, palette.brandOrange.hex), 5.9);
-    assert.equal(contrastRatio(palette.brandOrange.hex, palette.darkBackground.hex), 5.2);
-    assert.equal(contrastRatio(palette.brandOrange.hex, palette.darkSurface.hex), 4.38);
-    assert.equal(contrastRatio(palette.brandPurple.hex, palette.darkBackground.hex), 1.52);
+  test('documented ratios hold (docs/34 section 4)', () => {
+    assert.ok(contrastRatio(palette.cobalt.hex, palette.white.hex) >= 7.0); // 7.08
+    assert.ok(contrastRatio(palette.graphite.hex, palette.amber.hex) >= 10.0); // 10.27
+    assert.ok(contrastRatio(palette.amber.hex, palette.white.hex) < 3.0); // 1.70: amber is never text on white
+    assert.ok(contrastRatio(palette.cobalt.hex, palette.darkBackground.hex) < 3.0); // cobalt fails as dark boundary
   });
 
   test('meetsContrast applies the WCAG thresholds', () => {
     assert.equal(meetsContrast('#777777', '#FFFFFF', 'text'), false); // 4.48:1, just below AA
     assert.equal(meetsContrast('#767676', '#FFFFFF', 'text'), true); // 4.54:1
-    assert.equal(meetsContrast(palette.white.hex, palette.brandOrange.hex, 'text'), false); // 3.15:1 fails text
-    assert.equal(meetsContrast(palette.white.hex, palette.brandOrange.hex, 'non-text'), true);
+    assert.equal(meetsContrast(palette.amber.hex, palette.white.hex, 'non-text'), false);
   });
 
   test('invalid colour strings are rejected', () => {
@@ -121,10 +156,9 @@ describe('contrast calculation', () => {
 describe('light theme contrast', () => {
   for (const pair of [...textPairs(lightTheme, 'light'), ...nonTextPairs(lightTheme, 'light')]) {
     test(pair.name, () => {
-      const ratio = contrastRatio(pair.fg, pair.bg);
       assert.ok(
         meetsContrast(pair.fg, pair.bg, pair.use),
-        `${pair.name}: ${pair.fg} on ${pair.bg} is ${ratio}:1, below the ${pair.use} threshold`,
+        `${pair.name}: ${pair.fg} on ${pair.bg} is ${contrastRatio(pair.fg, pair.bg)}:1, below the ${pair.use} threshold`,
       );
     });
   }
@@ -133,44 +167,50 @@ describe('light theme contrast', () => {
 describe('dark theme contrast', () => {
   for (const pair of [...textPairs(darkTheme, 'dark'), ...nonTextPairs(darkTheme, 'dark')]) {
     test(pair.name, () => {
-      const ratio = contrastRatio(pair.fg, pair.bg);
       assert.ok(
         meetsContrast(pair.fg, pair.bg, pair.use),
-        `${pair.name}: ${pair.fg} on ${pair.bg} is ${ratio}:1, below the ${pair.use} threshold`,
+        `${pair.name}: ${pair.fg} on ${pair.bg} is ${contrastRatio(pair.fg, pair.bg)}:1, below the ${pair.use} threshold`,
       );
     });
   }
 });
 
 describe('usage rules', () => {
-  test('purple is never used as text or a control on the dark theme', () => {
-    const purple = palette.brandPurple.hex;
-    for (const key of ['text', 'textOnSurface', 'textMuted', 'link', 'linkOnSurface', 'primary', 'focus'] as const) {
-      assert.notEqual(darkTheme[key], purple, `dark ${key} must not be purple`);
+  test('cobalt is never used as text or focus on the dark theme', () => {
+    const cobalt = palette.cobalt.hex;
+    for (const key of ['text', 'textSecondary', 'link', 'linkHover', 'focus', 'onBrandBand'] as const) {
+      assert.notEqual(darkTheme[key], cobalt, `dark ${key} must not be cobalt`);
     }
   });
 
-  test('orange is never used for text on light backgrounds', () => {
-    const orange = palette.brandOrange.hex;
-    for (const key of ['text', 'textOnSurface', 'textMuted', 'link', 'linkOnSurface'] as const) {
-      assert.notEqual(lightTheme[key], orange, `light ${key} must not be orange`);
+  test('amber is never used for text or borders on the light theme', () => {
+    const amber = palette.amber.hex;
+    for (const key of ['text', 'textSecondary', 'link', 'linkHover', 'border', 'controlBorder', 'focus'] as const) {
+      assert.notEqual(lightTheme[key], amber, `light ${key} must not be amber`);
     }
   });
 
-  test('orange is never used as text on a dark surface', () => {
-    assert.notEqual(darkTheme.linkOnSurface, palette.brandOrange.hex);
+  test('light warning text is the darker #9A5B00, not amber', () => {
+    assert.equal(lightTheme.warning, '#9A5B00');
   });
 
   test('light and dark themes define exactly the same tokens (cross-platform parity)', () => {
     assert.deepEqual(Object.keys(lightTheme).sort(), Object.keys(darkTheme).sort());
   });
 
-  test('every theme value is a valid colour', () => {
+  test('every theme value is a valid colour and none is a retired value', () => {
     for (const theme of [lightTheme, darkTheme]) {
       for (const value of Object.values(theme)) {
         assert.match(value, HEX);
+        assert.ok(!RETIRED.includes(value), `${value} is retired`);
       }
     }
+  });
+
+  test('link weights follow docs/34: inline 700 with underline, navigation 600 without', () => {
+    assert.equal(linkStyle.inlineWeight, 700);
+    assert.equal(linkStyle.navigationWeight, 600);
+    assert.equal(linkStyle.inlineUnderlineWidth, 1);
   });
 });
 
@@ -224,9 +264,10 @@ describe('CSS output', () => {
     assert.match(css, /:root\[data-theme="dark"\]/);
   });
 
-  test('emits colour, spacing, radius, shadow and type variables', () => {
-    assert.match(css, /--color-primary: #512584;/);
-    assert.match(css, /--color-highlight: #FF5738;/);
+  test('emits v5.2 colour, spacing, radius, shadow and type variables', () => {
+    assert.match(css, /--color-primary: #2447D8;/);
+    assert.match(css, /--color-accent: #FFB86B;/);
+    assert.match(css, /--color-brand-band: #17324D;/);
     assert.match(css, /--space-4: 16px;/);
     assert.match(css, /--radius-medium: 12px;/);
     assert.match(css, /--shadow-level2: 0 4px 12px rgba\(0, 0, 0, 0.12\);/);
@@ -234,7 +275,28 @@ describe('CSS output', () => {
     assert.match(css, /--touch-target: 44px;/);
   });
 
+  test('emits no retired colour', () => {
+    for (const hex of RETIRED) assert.doesNotMatch(css, new RegExp(hex, 'i'));
+  });
+
   test('no undefined or NaN values leak into the output', () => {
     assert.doesNotMatch(css, /undefined|NaN/);
+  });
+});
+
+describe('website token file (packages/ui/src/tokens.css) matches the package', () => {
+  const css = readFileSync(fileURLToPath(new URL('../../ui/src/tokens.css', import.meta.url)), 'utf8');
+  const kebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+  test('every light and dark colour token is declared with the package value', () => {
+    for (const key of Object.keys(lightTheme) as (keyof ColourTheme)[]) {
+      const name = `--color-${kebab(key)}`;
+      assert.ok(css.includes(`${name}: ${lightTheme[key]};`), `light ${name} must be ${lightTheme[key]}`);
+      assert.ok(css.includes(`${name}: ${darkTheme[key]};`), `dark ${name} must be ${darkTheme[key]}`);
+    }
+  });
+
+  test('the website file contains no retired colour', () => {
+    for (const hex of RETIRED) assert.doesNotMatch(css, new RegExp(hex, 'i'));
   });
 });

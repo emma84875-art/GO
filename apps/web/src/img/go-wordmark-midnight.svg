@@ -6,9 +6,9 @@
       <rect x="0" y="0" width="440" height="1000"/>
     </clipPath>
   </defs>
-  <g fill="#512584" fill-rule="evenodd">
+  <g fill="#17324D" fill-rule="evenodd">
     <path d="M409.7 220.3 A240 240 0 1 0 471.8 452 L336.8 452 A115 115 0 1 1 321.3 308.7 Z"/>
     <g clip-path="url(#bar-clip)"><rect x="187" y="325" width="360" height="127"/></g>
-    <circle cx="715" cy="390" r="177.5" fill="none" stroke="#512584" stroke-width="125"/>
+    <circle cx="715" cy="390" r="177.5" fill="none" stroke="#17324D" stroke-width="125"/>
   </g>
 </svg>

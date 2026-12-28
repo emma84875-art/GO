@@ -1,12 +1,10 @@
-// GO design tokens. One source for the responsive website, Android and iOS. Framework-independent.
+// GO design tokens (v5.2). One source for the responsive website, Android and iOS. Framework-independent.
 //
 // Status of each group is stated in its comment:
-//   APPROVED    recorded as approved by the owner in the repository docs (docs/09-brand-identity.md).
-//   PROVISIONAL recorded as provisional in the repository docs, awaiting owner approval.
-//   PROPOSED    written for this package from the blueprint. Not yet approved. Review before launch.
+//   APPROVED    recorded in the owner brief and the repository docs (docs/09, docs/34).
+//   PROVISIONAL derived or measured values awaiting owner approval (docs/34, section 8).
 //
-// Units: all lengths are plain numbers in CSS pixels (density-independent points on mobile). Platform
-// generators convert them. Durations are not included in this milestone.
+// Units: all lengths are plain numbers in CSS pixels (density-independent points on mobile).
 
 import { palette } from './palette.ts';
 
@@ -17,82 +15,112 @@ import { palette } from './palette.ts';
 export interface ColourTheme {
   readonly background: string;
   readonly surface: string;
+  readonly raised: string;
   readonly text: string;
-  readonly textOnSurface: string;
-  readonly textMuted: string;
+  readonly textSecondary: string;
   readonly textInverse: string;
-  readonly primary: string;
-  readonly onPrimary: string;
   readonly link: string;
-  readonly linkOnSurface: string;
+  readonly linkHover: string;
+  readonly primary: string;
+  readonly primaryHover: string;
+  readonly primaryPressed: string;
+  readonly onPrimary: string;
+  readonly secondary: string;
+  readonly secondaryHover: string;
+  readonly secondaryPressed: string;
+  readonly onSecondary: string;
   readonly accent: string;
-  readonly highlight: string;
-  readonly onHighlight: string;
+  readonly accentHover: string;
+  readonly accentPressed: string;
+  readonly onAccent: string;
+  readonly brandBand: string;
+  readonly onBrandBand: string;
   readonly border: string;
+  readonly controlBorder: string;
   readonly focus: string;
+  readonly disabledFill: string;
+  readonly disabledText: string;
   readonly success: string;
+  readonly info: string;
   readonly warning: string;
   readonly error: string;
-  readonly info: string;
 }
 
-// Values match packages/ui/src/tokens.css (owner palette decision, 12 Nov 2026). Status colours PROPOSED.
-//
-// Usage rules enforced by the tests:
-//   - text, link and textMuted are always measured against the background or surface they sit on.
-//   - accent and highlight are never used as text on light backgrounds.
-//   - primary-on-light is purple. On dark, the primary control is orange with dark ink on it.
+// Light theme: Cloud page, white surfaces, Graphite text. Cobalt is the primary conversion colour.
 export const lightTheme: ColourTheme = {
-  background: palette.white.hex,
+  background: palette.cloud.hex,
   surface: palette.white.hex,
-  text: palette.brandPurple.hex,
-  textOnSurface: palette.brandPurple.hex,
-  textMuted: palette.brandPurple.hex,
+  raised: palette.white.hex,
+  text: palette.graphite.hex,
+  textSecondary: palette.slate600.hex,
   textInverse: palette.white.hex,
-  primary: palette.brandPurple.hex,
+  link: palette.cobalt.hex,
+  linkHover: palette.cobaltHover.hex,
+  primary: palette.cobalt.hex,
+  primaryHover: palette.cobaltHover.hex,
+  primaryPressed: palette.cobaltPressed.hex,
   onPrimary: palette.white.hex,
-  link: palette.brandPurple.hex,
-  linkOnSurface: palette.brandPurple.hex,
-  accent: palette.brandOrange.hex,
-  highlight: palette.brandOrange.hex,
-  onHighlight: palette.orangeInk.hex,
-  border: palette.brandPurple.hex,
-  focus: palette.brandPurple.hex,
-  success: '#1E6B3A', // PROPOSED: darker green for text on white (to be approved)
-  warning: '#8A5A00', // PROPOSED: darker amber for text on white (to be approved)
-  error: '#B3261E', // PROPOSED: darker red for text on white (to be approved)
-  info: palette.brandPurple.hex,
+  secondary: palette.jade.hex,
+  secondaryHover: palette.jadeHover.hex,
+  secondaryPressed: palette.jadePressed.hex,
+  onSecondary: palette.white.hex,
+  accent: palette.amber.hex,
+  accentHover: palette.amberHover.hex,
+  accentPressed: palette.amberPressed.hex,
+  onAccent: palette.graphite.hex,
+  brandBand: palette.midnight.hex,
+  onBrandBand: palette.white.hex,
+  border: palette.slate200.hex,
+  controlBorder: palette.slate500.hex,
+  focus: palette.cobalt.hex,
+  disabledFill: palette.slate100.hex,
+  disabledText: palette.slate700.hex,
+  success: palette.jade.hex,
+  info: palette.cobalt.hex,
+  warning: palette.warningLight.hex,
+  error: palette.errorLight.hex,
 };
 
-// Dark theme: DERIVED shades are PROVISIONAL (docs/09). Orange is used for text and controls because purple
-// fails on dark backgrounds (1.52:1 on the dark background).
+// Dark theme: near-black blue page, raised surfaces by steps (not shadows). Cobalt is not used for text or focus.
 export const darkTheme: ColourTheme = {
   background: palette.darkBackground.hex,
   surface: palette.darkSurface.hex,
-  text: palette.white.hex,
-  textOnSurface: palette.white.hex,
-  textMuted: '#D9CCE8', // PROPOSED: light lavender for secondary text on dark (to be measured in tests)
-  textInverse: palette.orangeInk.hex,
-  primary: palette.brandOrange.hex,
-  onPrimary: palette.orangeInk.hex,
-  link: palette.brandOrange.hex,
-  linkOnSurface: palette.white.hex, // orange on dark surface is 4.38:1, below AA for text, so links on surfaces are white and underlined
-  accent: palette.brandOrange.hex,
-  highlight: palette.brandPurple.hex,
-  onHighlight: palette.white.hex,
-  border: palette.brandOrange.hex,
-  focus: palette.brandOrange.hex,
-  success: '#7FD39A', // PROPOSED: light green for text on dark (to be measured)
-  warning: '#FFC873', // PROPOSED: light amber for text on dark (to be measured)
-  error: '#FF8A80', // PROPOSED: light red for text on dark (to be measured)
-  info: '#C9B4E8', // PROPOSED: light purple tint for text on dark (to be measured)
+  raised: palette.darkRaised.hex,
+  text: palette.cloud.hex,
+  textSecondary: palette.darkText2.hex,
+  textInverse: palette.graphite.hex,
+  link: palette.darkLink.hex,
+  linkHover: palette.darkLinkHover.hex,
+  primary: palette.cobalt.hex,
+  primaryHover: palette.cobaltHover.hex,
+  primaryPressed: palette.cobaltPressed.hex,
+  onPrimary: palette.white.hex,
+  secondary: palette.jade.hex,
+  secondaryHover: palette.jadeHover.hex,
+  secondaryPressed: palette.jadePressed.hex,
+  onSecondary: palette.white.hex,
+  accent: palette.amber.hex,
+  accentHover: palette.amberHover.hex,
+  accentPressed: palette.amberPressed.hex,
+  onAccent: palette.graphite.hex,
+  brandBand: palette.darkSurface.hex,
+  onBrandBand: palette.cloud.hex,
+  border: palette.darkDivider.hex,
+  controlBorder: palette.darkControlBorder.hex,
+  focus: palette.darkLink.hex,
+  disabledFill: palette.darkDivider.hex,
+  disabledText: palette.darkDisabledText.hex,
+  success: palette.successDark.hex,
+  info: palette.infoDark.hex,
+  warning: palette.warningDark.hex,
+  error: palette.errorDark.hex,
 };
 
 export const themes = { light: lightTheme, dark: darkTheme } as const;
 export type ThemeName = keyof typeof themes;
 
 // ---------------------------------------------------------------------------------------------------------
-// Typography. APPROVED: Inter with system fallbacks (docs/09). The size scale is PROPOSED.
+// Typography. APPROVED: Inter with system fallbacks. Inter's licence is not yet verified verbatim (docs/37).
 // ---------------------------------------------------------------------------------------------------------
 
 export const fontFamily = {
@@ -110,7 +138,7 @@ export const typeScale = {
   caption: { fontSize: 12, lineHeight: 16, fontWeight: 400 },
   bodySmall: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
   body: { fontSize: 16, lineHeight: 24, fontWeight: 400 },
-  bodyLarge: { fontSize: 18, lineHeight: 28, fontWeight: 400 },
+  lead: { fontSize: 18, lineHeight: 28, fontWeight: 400 },
   titleSmall: { fontSize: 20, lineHeight: 28, fontWeight: 600 },
   title: { fontSize: 24, lineHeight: 32, fontWeight: 600 },
   headline: { fontSize: 30, lineHeight: 38, fontWeight: 600 },
@@ -120,15 +148,22 @@ export const typeScale = {
 
 export type TypeStyleName = keyof typeof typeScale;
 
-// Prices, times and booking references use tabular figures so columns line up. Platforms apply this with
-// font-variant-numeric on the web and the matching font feature on mobile.
+// Prices, times and booking references use tabular figures so columns line up.
 export const numerals = { variant: 'tabular-nums' } as const;
 
 export const weights = { regular: 400, medium: 500, semibold: 600 } as const;
 
+// Links: inline links are weight 700 with a permanent underline; navigation links are weight 600 with no underline.
+export const linkStyle = {
+  inlineWeight: 700,
+  navigationWeight: 600,
+  inlineUnderlineWidth: 1,
+  inlineUnderlineOffset: 3,
+  hoverUnderlineWidth: 2,
+} as const;
+
 // ---------------------------------------------------------------------------------------------------------
-// Spacing, sizing and layout. PROPOSED (4 px base, from the blueprint). The 16 px side gutter is already used
-// by the web app (docs/21), so it is kept here.
+// Spacing, sizing and layout. 4 px base. The 16 px side gutter is kept by the web app.
 // ---------------------------------------------------------------------------------------------------------
 
 export const spacing = {
@@ -146,7 +181,7 @@ export const spacing = {
 export type SpaceStep = keyof typeof spacing;
 
 export const sizing = {
-  // WCAG 2.2 target size (AA) is 24 px; mobile guidance is 44 px. GO uses 44 px for every tappable control.
+  // WCAG 2.2 target size (AA) is 24 px; GO uses 44 px for every tappable control.
   minTouchTarget: 44,
   controlHeight: { small: 36, medium: 44, large: 52 },
   icon: { small: 16, medium: 20, large: 24 },
@@ -154,8 +189,6 @@ export const sizing = {
   minViewportWidth: 360,
 } as const;
 
-// IN REPOSITORY, NOT SEPARATELY APPROVED: 6, 12 and 20 px match packages/ui/src/tokens.css. Owner approval
-// of radii is still outstanding. The pill value is PROPOSED.
 export const radius = {
   small: 6,
   medium: 12,
@@ -174,14 +207,14 @@ export interface ShadowToken {
   readonly opacity: number;
 }
 
-// PROPOSED: three subtle levels. Shadows are black with an opacity. On dark surfaces the same values apply.
+// Shadows are used only for floating menus and dialogs. Elevation elsewhere is shown by surface steps.
 export const shadow = {
   level1: { offsetY: 1, blur: 2, opacity: 0.08 },
   level2: { offsetY: 4, blur: 12, opacity: 0.12 },
   level3: { offsetY: 8, blur: 24, opacity: 0.16 },
 } as const satisfies Record<string, ShadowToken>;
 
-// PROPOSED breakpoints (from the blueprint). Width in CSS pixels, applied as min-width for web layouts.
+// Width in CSS pixels, applied as min-width for web layouts.
 export const breakpoints = {
   small: 360,
   tablet: 768,
@@ -189,7 +222,6 @@ export const breakpoints = {
   desktop: 1280,
 } as const;
 
-// PROPOSED layout conventions. Columns and gutters are the same for every product page.
 export const layout = {
   columns: { mobile: 4, tablet: 8, desktop: 12 },
   gutter: { mobile: 16, tablet: 24, desktop: 32 },
@@ -208,6 +240,7 @@ export const tokens = {
   typeScale,
   weights,
   numerals,
+  linkStyle,
   spacing,
   sizing,
   radius,

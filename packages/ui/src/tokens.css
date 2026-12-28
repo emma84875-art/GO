@@ -1,69 +1,124 @@
 /*
- * Design tokens: light and dark themes.
+ * GO design tokens for the website (v5.2, definitive palette).
  *
- * Palette source: sampled from the company GO artwork (brand direction
- * superseding the earlier Midnight Navy / Deep Teal palette, owner decision
- * 12 Nov 2026).
- *   Brand Purple  #512584  (81, 37, 132)
- *   Brand Orange  #FF5738  (255, 87, 56)
- *   White         #FFFFFF
- * Derived shades (provisionally approved by the owner for Phase 18; brand identity preserved):
- *   Dark background #2B1248, dark surface #3B1B63, orange-text ink #1A0B2E.
+ * Source of truth: packages/design-tokens/src/tokens.ts. The values below must match it exactly; the
+ * test "website token file matches the package" in packages/design-tokens/test fails if they drift.
  *
- * Contrast rules (computed, WCAG 2.x):
- *  - Purple on White 10.78:1 (body text OK). White on Purple 10.78:1.
- *  - White on Orange 3.15:1 FAILS for text. Use dark ink #1A0B2E on Orange (5.90:1).
- *  - Orange on dark background #2B1248 5.20:1 (text OK). Orange on dark surface #3B1B63 4.38:1 (text FAILS; use non-text only).
- *  - White on dark background 16.37:1; white on dark surface 13.79:1.
- *  - Purple on dark background 1.52:1 FAILS. Never use purple as text or a control on dark.
+ * Palette: Midnight #17324D, Cobalt #2447D8, Jade #0F766E, Warm Amber #FFB86B, Cloud #F5F7FA, Graphite #171923.
+ * Status colours are paired with an icon and a text label; they are never shown by colour alone and never
+ * use a tinted background.
+ * Amber is never text or a boundary on white. Cobalt is not used for text or focus on dark.
  *
- * Theme selection: follows the operating system by default. The data-theme
- * attribute on <html> overrides it ("light" or "dark").
+ * Theme selection: follows the operating system by default. The data-theme attribute on <html> overrides
+ * it ("light" or "dark").
  */
 
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-bg: #FFFFFF;          /* White */
+  --color-background: #F5F7FA;
   --color-surface: #FFFFFF;
-  --color-text: #512584;        /* Brand Purple: 10.78:1 on White */
-  --color-primary: #512584;     /* Brand Purple fill */
-  --color-on-primary: #FFFFFF;  /* 10.78:1 on Brand Purple */
-  --color-link: #512584;        /* 10.78:1 on White */
-  --color-accent: #FF5738;      /* Brand Orange: decorative and non-text only on light */
-  --color-highlight: #FF5738;   /* Brand Orange fill */
-  --color-on-highlight: #1A0B2E;/* 5.90:1 on Brand Orange: use for labels on orange */
-  --color-focus: #512584;
+  --color-raised: #FFFFFF;
+  --color-text: #171923;
+  --color-text-secondary: #475467;
+  --color-text-inverse: #FFFFFF;
+  --color-link: #2447D8;
+  --color-link-hover: #1F3FCC;
+  --color-primary: #2447D8;
+  --color-primary-hover: #1F3FCC;
+  --color-primary-pressed: #1A34B0;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #0F766E;
+  --color-secondary-hover: #0D6B63;
+  --color-secondary-pressed: #0A5550;
+  --color-on-secondary: #FFFFFF;
+  --color-accent: #FFB86B;
+  --color-accent-hover: #FFA94F;
+  --color-accent-pressed: #F59E45;
+  --color-on-accent: #171923;
+  --color-brand-band: #17324D;
+  --color-on-brand-band: #FFFFFF;
+  --color-border: #D9DEE7;
+  --color-control-border: #667085;
+  --color-focus: #2447D8;
+  --color-disabled-fill: #E8ECF2;
+  --color-disabled-text: #5B6578;
+  --color-success: #0F766E;
+  --color-info: #2447D8;
+  --color-warning: #9A5B00;
+  --color-error: #A4161A;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-bg: #2B1248;        /* Derived dark background: provisionally approved (Phase 18) */
-    --color-surface: #3B1B63;   /* Derived dark surface: provisionally approved (Phase 18) */
-    --color-text: #FFFFFF;      /* 16.37:1 on dark background */
-    --color-primary: #FF5738;   /* Brand Orange as control fill (purple fails on dark) */
-    --color-on-primary: #1A0B2E;/* 5.90:1 on Brand Orange */
-    --color-link: #FF5738;      /* 5.20:1 on dark background */
-    --color-accent: #FF5738;    /* Non-text only on dark surfaces */
-    --color-highlight: #512584; /* Brand Purple as fill/border on dark */
-    --color-on-highlight: #FFFFFF;
-    --color-focus: #FF5738;
+    --color-background: #101521;
+    --color-surface: #1B2434;
+    --color-raised: #263247;
+    --color-text: #F5F7FA;
+    --color-text-secondary: #B8C2D3;
+    --color-text-inverse: #171923;
+    --color-link: #AFC0FF;
+    --color-link-hover: #D2DCFF;
+    --color-primary: #2447D8;
+    --color-primary-hover: #1F3FCC;
+    --color-primary-pressed: #1A34B0;
+    --color-on-primary: #FFFFFF;
+    --color-secondary: #0F766E;
+    --color-secondary-hover: #0D6B63;
+    --color-secondary-pressed: #0A5550;
+    --color-on-secondary: #FFFFFF;
+    --color-accent: #FFB86B;
+    --color-accent-hover: #FFA94F;
+    --color-accent-pressed: #F59E45;
+    --color-on-accent: #171923;
+    --color-brand-band: #1B2434;
+    --color-on-brand-band: #F5F7FA;
+    --color-border: #2B3A55;
+    --color-control-border: #8C9AB5;
+    --color-focus: #AFC0FF;
+    --color-disabled-fill: #2B3A55;
+    --color-disabled-text: #AAB6CB;
+    --color-success: #3FCFB4;
+    --color-info: #AFC0FF;
+    --color-warning: #FFB86B;
+    --color-error: #FF8A80;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #2B1248;
-  --color-surface: #3B1B63;
-  --color-text: #FFFFFF;
-  --color-primary: #FF5738;
-  --color-on-primary: #1A0B2E;
-  --color-link: #FF5738;
-  --color-accent: #FF5738;
-  --color-highlight: #512584;
-  --color-on-highlight: #FFFFFF;
-  --color-focus: #FF5738;
+  --color-background: #101521;
+  --color-surface: #1B2434;
+  --color-raised: #263247;
+  --color-text: #F5F7FA;
+  --color-text-secondary: #B8C2D3;
+  --color-text-inverse: #171923;
+  --color-link: #AFC0FF;
+  --color-link-hover: #D2DCFF;
+  --color-primary: #2447D8;
+  --color-primary-hover: #1F3FCC;
+  --color-primary-pressed: #1A34B0;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #0F766E;
+  --color-secondary-hover: #0D6B63;
+  --color-secondary-pressed: #0A5550;
+  --color-on-secondary: #FFFFFF;
+  --color-accent: #FFB86B;
+  --color-accent-hover: #FFA94F;
+  --color-accent-pressed: #F59E45;
+  --color-on-accent: #171923;
+  --color-brand-band: #1B2434;
+  --color-on-brand-band: #F5F7FA;
+  --color-border: #2B3A55;
+  --color-control-border: #8C9AB5;
+  --color-focus: #AFC0FF;
+  --color-disabled-fill: #2B3A55;
+  --color-disabled-text: #AAB6CB;
+  --color-success: #3FCFB4;
+  --color-info: #AFC0FF;
+  --color-warning: #FFB86B;
+  --color-error: #FF8A80;
 }
 
 :root {
@@ -75,7 +130,7 @@
 }
 
 body {
-  background: var(--color-bg);
+  background: var(--color-background);
   color: var(--color-text);
   font-family: var(--font-sans);
 }

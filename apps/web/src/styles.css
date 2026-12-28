@@ -1,27 +1,16 @@
-/* GO web app styles. Colours come only from the approved tokens in vendor/tokens.css (packages/ui),
- * plus three derived surfaces for errors and notes. Those three are marked PENDING and need owner approval
- * (docs/22). Light and dark themes follow the operating system unless data-theme on <html> overrides it. */
+/* GO web app styles. Every colour comes from the v5.2 tokens in vendor/tokens.css (packages/ui/src/tokens.css).
+ * Light and dark themes follow the operating system unless data-theme on <html> overrides it.
+ * Rules: amber is never text or a boundary on white; cobalt is never text or focus on dark; status is shown with a
+ * text label and a coloured left edge, never by a tinted background; inline links are weight 700 with a permanent
+ * underline; navigation links are weight 600 without one. */
 
 :root {
-  --line: color-mix(in srgb, var(--color-text) 24%, transparent);
-  --muted: color-mix(in srgb, var(--color-text) 80%, transparent);
-  --error-bg: #FFE9E4; /* PENDING APPROVAL: light tint for error text, ink text on it */
-  --error-ink: #1A0B2E;
+  --line: var(--color-border);
+  --control-line: var(--color-control-border);
+  --muted: var(--color-text-secondary);
   --radius-control: 10px;
   font-family: var(--font-sans);
   color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --error-bg: #3B1B63; /* PENDING APPROVAL: dark error surface with white text */
-    --error-ink: #FFFFFF;
-  }
-}
-
-:root[data-theme="dark"] {
-  --error-bg: #3B1B63;
-  --error-ink: #FFFFFF;
 }
 
 [hidden] { display: none !important; }
@@ -30,24 +19,28 @@
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  background: var(--color-background);
   color: var(--color-text);
   line-height: 1.55;
   font-size: 1rem;
 }
 
-a { color: var(--color-link); }
+a { color: var(--color-link); font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--color-link-hover); text-decoration-thickness: 2px; }
 
 h1 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); line-height: 1.15; margin: 0.4em 0 0.5em; }
 h2 { font-size: 1.25rem; margin: 0.5em 0; }
 h3 { font-size: 1rem; margin: 0.4em 0; }
 
 /* Layout */
+/* Brand bands: midnight on light, the dark surface on dark. Content inside stays within the 1120px column. */
 header.site, footer.site {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 12px 16px;
+  background: var(--color-brand-band);
+  color: var(--color-on-brand-band);
+  padding: 12px max(16px, calc((100% - 1120px) / 2 + 16px));
 }
+header.site a, footer.site a { color: var(--color-on-brand-band); }
+header.site :focus-visible, footer.site :focus-visible { outline-color: var(--color-on-brand-band); }
 header.site {
   display: flex;
   align-items: center;
@@ -68,26 +61,17 @@ header.site nav a, header.site nav button {
 }
 footer.site {
   margin-top: 48px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
   font-size: 0.9rem;
 }
 main {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 8px 16px 48px;
+  padding: 8px max(16px, calc((100% - 1120px) / 2 + 16px)) 48px;
 }
 main:focus { outline: none; }
 
 .brand { display: inline-flex; align-items: center; min-height: 44px; }
 .logo { display: block; height: 40px; width: auto; }
-.logo-dark { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .logo-light { display: none; }
-  :root:not([data-theme="light"]) .logo-dark { display: block; }
-}
-:root[data-theme="dark"] .logo-light { display: none; }
-:root[data-theme="dark"] .logo-dark { display: block; }
 
 section { margin: 40px 0; }
 section:first-child { margin-top: 16px; }
@@ -102,11 +86,12 @@ input, select {
   height: 44px;
   line-height: 1.2;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
 }
+input:disabled, select:disabled { background: var(--color-disabled-fill); color: var(--color-disabled-text); border-color: var(--color-disabled-fill); }
 input[type="radio"], input[type="checkbox"] {
   width: auto;
   height: auto;
@@ -119,37 +104,58 @@ button {
   min-height: 44px;
   padding: 10px 18px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--control-line);
   cursor: pointer;
   background: var(--color-surface);
   color: var(--color-text);
 }
-button.primary {
+button:hover { background: var(--color-background); }
+button.primary, a.button.primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
+  border-color: var(--color-control-border);
   font-weight: 600;
   padding: 12px 22px;
 }
+button.primary:hover, a.button.primary:hover { background: var(--color-primary-hover); }
+button.primary:active, a.button.primary:active { background: var(--color-primary-pressed); }
+button.secondary {
+  background: var(--color-secondary);
+  color: var(--color-on-secondary);
+  border-color: var(--color-control-border);
+  font-weight: 600;
+}
+button.secondary:hover { background: var(--color-secondary-hover); }
+button.secondary:active { background: var(--color-secondary-pressed); }
+/* Text button styled as an inline link: weight 700 with a permanent underline. */
 button.link {
   background: none;
   border: none;
   color: var(--color-link);
   padding: 0;
   min-height: 44px;
+  font-weight: 700;
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
-button:disabled { opacity: 0.7; cursor: not-allowed; }
+button.link:hover { background: none; color: var(--color-link-hover); text-decoration-thickness: 2px; }
+button:disabled, button.primary:disabled, button.secondary:disabled {
+  background: var(--color-disabled-fill);
+  color: var(--color-disabled-text);
+  border-color: var(--color-disabled-fill);
+  cursor: not-allowed;
+}
+button.link:disabled { background: none; border: none; color: var(--color-disabled-text); }
 
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .help { font-size: 0.85rem; color: var(--muted); margin: 0; }
 .field-error {
   margin: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--error-bg);
-  color: var(--error-ink);
   font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-error);
 }
 .eyebrow {
   margin: 0;
@@ -157,7 +163,7 @@ button:disabled { opacity: 0.7; cursor: not-allowed; }
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-link);
+  color: var(--color-text-secondary);
 }
 .lede { font-size: 1.1rem; color: var(--muted); max-width: 40em; }
 
@@ -165,10 +171,15 @@ button:disabled { opacity: 0.7; cursor: not-allowed; }
   padding: 12px 14px;
   border-radius: var(--radius-control);
   margin: 12px 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--color-info);
 }
-.notice.info { background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)); color: var(--color-text); }
-.notice.warning { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--line); border-left: 4px solid var(--color-accent); }
-.notice.error { background: var(--error-bg); color: var(--error-ink); }
+.notice.info { border-left-color: var(--color-info); }
+.notice.success { border-left-color: var(--color-success); }
+.notice.warning { border-left-color: var(--color-warning); }
+.notice.error { border-left-color: var(--color-error); }
 
 .card {
   border: 1px solid var(--line);
@@ -179,7 +190,8 @@ button:disabled { opacity: 0.7; cursor: not-allowed; }
 }
 .links { margin: 8px 0; }
 .secret { word-break: break-all; }
-.qr { display: block; max-width: 100%; height: auto; background: #fff; padding: 8px; border-radius: var(--radius-control); }
+/* QR codes keep a light quiet zone in both themes so they can be scanned. */
+.qr { display: block; max-width: 100%; height: auto; background: #FFFFFF; padding: 8px; border-radius: var(--radius-control); }
 
 /* Homepage */
 .hero { display: grid; gap: 24px; }
@@ -211,7 +223,7 @@ button:disabled { opacity: 0.7; cursor: not-allowed; }
   text-decoration: none;
   font-weight: 600;
 }
-.destination:hover, .destination:focus-visible { border-color: var(--color-primary); }
+.destination:hover, .destination:focus-visible { border-color: var(--color-link); }
 section.info ul, section.support p { max-width: 48em; }
 section.info ul { padding-left: 20px; margin: 12px 0 0; }
 section.info li + li { margin-top: 8px; }
@@ -249,7 +261,7 @@ fieldset.trip legend { margin-bottom: 8px; }
   gap: 8px;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 999px;
   cursor: pointer;
   background: var(--color-surface);
@@ -270,11 +282,11 @@ fieldset.travellers legend { padding: 0; margin: 0 0 6px; float: left; width: 10
 .error-summary {
   padding: 12px 16px;
   border-radius: var(--radius-lg);
-  border: 2px solid var(--color-primary);
-  background: var(--error-bg);
-  color: var(--error-ink);
+  border: 2px solid var(--color-error);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
-.error-summary h2 { font-size: 1rem; margin: 0 0 6px; }
+.error-summary h2 { font-size: 1rem; margin: 0 0 6px; color: var(--color-error); }
 .error-summary ul { margin: 0; padding-left: 20px; }
 
 /* Airport picker: the list overlays the page, so opening it never moves the controls below it */
@@ -290,8 +302,8 @@ fieldset.travellers legend { padding: 0; margin: 0 0 6px; float: left; width: 10
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
-  background: var(--color-surface);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-text) 18%, transparent);
+  background: var(--color-raised);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   max-height: 260px;
   overflow: auto;
 }
@@ -304,8 +316,10 @@ fieldset.travellers legend { padding: 0; margin: 0 0 6px; float: left; width: 10
   align-items: center;
 }
 .option.active, .option:hover {
-  background: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface));
+  background: var(--color-background);
+  color: var(--color-text);
 }
+.option.active { font-weight: 600; box-shadow: inset 3px 0 0 var(--color-primary); }
 
 /* Results */
 .search-page .results { margin-top: 24px; }
@@ -396,7 +410,7 @@ button.secondary { min-height: 44px; }
 .hotel-list, .amenity-list, .room-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
 .hotel-card h2, .room-option h2 { font-size: 1.1rem; margin: 0 0 4px; }
 .hotel-card p, .room-option p { margin: 0 0 6px; }
-.flag { font-size: 0.85rem; font-weight: 600; color: var(--color-primary); margin: 0 0 4px; }
+.flag { font-size: 0.85rem; font-weight: 600; color: var(--color-link); margin: 0 0 4px; }
 .price-from { font-weight: 600; }
 .stay-form, .guest-form, .hotel-filters { display: grid; gap: 12px; max-width: 640px; }
 .field-row { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
@@ -408,7 +422,7 @@ button.secondary { min-height: 44px; }
 .hotel-filters .check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .room-list { gap: 20px; }
 .room-option .total { font-weight: 700; }
-.field-error { color: var(--error-ink); font-weight: 600; margin: 0; }
+.field-error { color: var(--color-error); font-weight: 600; margin: 0; }
 .hotel-trip-card .flag { margin-bottom: 2px; }
 .sign-in-prompt { display: grid; gap: 10px; }
 .cancel-control { display: grid; gap: 10px; }
@@ -430,7 +444,7 @@ button.secondary { min-height: 44px; }
 .terms dt { font-weight: 600; }
 .terms dd { margin: 0; overflow-wrap: anywhere; }
 .breakdown { width: 100%; border-collapse: collapse; margin: 8px 0; }
-.breakdown th, .breakdown td { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--color-border, #e5e5e5); }
+.breakdown th, .breakdown td { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .breakdown td { text-align: right; white-space: nowrap; }
 .driver-rules ul { margin: 0; padding-left: 20px; }
 .car-quote .actions, .car-trip .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -465,6 +479,8 @@ table.breakdown td { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Navigation. Desktop keeps the row of links. Below 760px the links collapse behind a Menu button, so the header
  * never wraps onto several lines. Every target is at least 44px high. */
+header.site nav a, header.site nav button.link { font-weight: 600; text-decoration: none; }
+header.site nav a:hover, header.site nav button.link:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 header.site nav .menu-toggle { display: none; }
 @media (max-width: 759px) {
   header.site nav { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -473,10 +489,10 @@ header.site nav .menu-toggle { display: none; }
     align-items: center;
     min-height: 44px;
     padding: 0 14px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-on-brand-band);
     border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-text);
+    background: transparent;
+    color: var(--color-on-brand-band);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
@@ -487,7 +503,7 @@ header.site nav .menu-toggle { display: none; }
     align-items: stretch;
     gap: 0;
     width: 100%;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--color-on-brand-band);
     padding-top: 4px;
   }
   header.site nav .nav-links.open { display: flex; }
@@ -496,7 +512,7 @@ header.site nav .menu-toggle { display: none; }
     padding: 0 4px;
     width: 100%;
     justify-content: flex-start;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-border);
   }
 }
 @media (min-width: 760px) {
