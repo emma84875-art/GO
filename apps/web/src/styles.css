@@ -253,6 +253,7 @@ section.info li + li { margin-top: 8px; }
 }
 .contact { margin: 0; padding-left: 1.2em; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { padding: 0; }
 fieldset.trip legend { margin-bottom: 8px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice {
