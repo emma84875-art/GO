@@ -46,7 +46,7 @@ export interface ColourTheme {
   readonly error: string;
 }
 
-// Light theme: Cloud page, white surfaces, Graphite text. Cobalt is the primary conversion colour.
+// Light theme: Cloud page, white surfaces, Graphite text. Midnight is the primary action colour (v5.2 update).
 export const lightTheme: ColourTheme = {
   background: palette.cloud.hex,
   surface: palette.white.hex,
@@ -54,11 +54,11 @@ export const lightTheme: ColourTheme = {
   text: palette.graphite.hex,
   textSecondary: palette.slate600.hex,
   textInverse: palette.white.hex,
-  link: palette.cobalt.hex,
-  linkHover: palette.cobaltHover.hex,
-  primary: palette.cobalt.hex,
-  primaryHover: palette.cobaltHover.hex,
-  primaryPressed: palette.cobaltPressed.hex,
+  link: palette.midnight.hex,
+  linkHover: palette.midnightPressed.hex,
+  primary: palette.midnight.hex,
+  primaryHover: palette.midnightHover.hex,
+  primaryPressed: palette.midnightPressed.hex,
   onPrimary: palette.white.hex,
   secondary: palette.jade.hex,
   secondaryHover: palette.jadeHover.hex,
@@ -72,16 +72,16 @@ export const lightTheme: ColourTheme = {
   onBrandBand: palette.white.hex,
   border: palette.slate200.hex,
   controlBorder: palette.slate500.hex,
-  focus: palette.cobalt.hex,
+  focus: palette.midnight.hex,
   disabledFill: palette.slate100.hex,
   disabledText: palette.slate700.hex,
   success: palette.jade.hex,
-  info: palette.cobalt.hex,
+  info: palette.midnight.hex,
   warning: palette.warningLight.hex,
   error: palette.errorLight.hex,
 };
 
-// Dark theme: near-black blue page, raised surfaces by steps (not shadows). Cobalt is not used for text or focus.
+// Dark theme: near-black blue page, raised surfaces by steps (not shadows). Midnight and cobalt are not used for text or focus here.
 export const darkTheme: ColourTheme = {
   background: palette.darkBackground.hex,
   surface: palette.darkSurface.hex,
@@ -89,12 +89,12 @@ export const darkTheme: ColourTheme = {
   text: palette.cloud.hex,
   textSecondary: palette.darkText2.hex,
   textInverse: palette.graphite.hex,
-  link: palette.darkLink.hex,
-  linkHover: palette.darkLinkHover.hex,
-  primary: palette.cobalt.hex,
-  primaryHover: palette.cobaltHover.hex,
-  primaryPressed: palette.cobaltPressed.hex,
-  onPrimary: palette.white.hex,
+  link: palette.cloud.hex,
+  linkHover: palette.white.hex,
+  primary: palette.cloud.hex,
+  primaryHover: palette.white.hex,
+  primaryPressed: palette.slate200.hex,
+  onPrimary: palette.graphite.hex,
   secondary: palette.jade.hex,
   secondaryHover: palette.jadeHover.hex,
   secondaryPressed: palette.jadePressed.hex,
@@ -107,11 +107,11 @@ export const darkTheme: ColourTheme = {
   onBrandBand: palette.cloud.hex,
   border: palette.darkDivider.hex,
   controlBorder: palette.darkControlBorder.hex,
-  focus: palette.darkLink.hex,
+  focus: palette.cloud.hex,
   disabledFill: palette.darkDivider.hex,
   disabledText: palette.darkDisabledText.hex,
   success: palette.successDark.hex,
-  info: palette.infoDark.hex,
+  info: palette.cloud.hex,
   warning: palette.warningDark.hex,
   error: palette.errorDark.hex,
 };

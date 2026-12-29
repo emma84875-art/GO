@@ -265,7 +265,7 @@ describe('CSS output', () => {
   });
 
   test('emits v5.2 colour, spacing, radius, shadow and type variables', () => {
-    assert.match(css, /--color-primary: #2447D8;/);
+    assert.match(css, /--color-primary: #17324D;/);
     assert.match(css, /--color-accent: #FFB86B;/);
     assert.match(css, /--color-brand-band: #17324D;/);
     assert.match(css, /--space-4: 16px;/);

@@ -27,6 +27,8 @@ export const palette = {
   white: { hex: '#FFFFFF', status: 'approved', role: 'Light surface and text on cobalt, jade and midnight' },
 
   cobaltHover: { hex: '#1F3FCC', status: 'provisional', role: 'Cobalt hover fill and light link hover' },
+  midnightHover: { hex: '#22415F', status: 'provisional', role: 'Midnight hover fill for primary actions and links (v5.2 update)' },
+  midnightPressed: { hex: '#0F2439', status: 'provisional', role: 'Midnight pressed fill and link hover (v5.2 update)' },
   cobaltPressed: { hex: '#1A34B0', status: 'provisional', role: 'Cobalt pressed fill' },
   jadeHover: { hex: '#0D6B63', status: 'provisional', role: 'Jade hover fill' },
   jadePressed: { hex: '#0A5550', status: 'provisional', role: 'Jade pressed fill' },

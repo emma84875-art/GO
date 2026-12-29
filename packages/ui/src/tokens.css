@@ -4,7 +4,7 @@
  * Source of truth: packages/design-tokens/src/tokens.ts. The values below must match it exactly; the
  * test "website token file matches the package" in packages/design-tokens/test fails if they drift.
  *
- * Palette: Midnight #17324D, Cobalt #2447D8, Jade #0F766E, Warm Amber #FFB86B, Cloud #F5F7FA, Graphite #171923.
+ * Palette: Midnight #17324D (primary actions, links, focus), Jade #0F766E, Warm Amber #FFB86B, Cloud #F5F7FA, Graphite #171923.
  * Status colours are paired with an icon and a text label; they are never shown by colour alone and never
  * use a tinted background.
  * Amber is never text or a boundary on white. Cobalt is not used for text or focus on dark.
@@ -22,11 +22,11 @@
   --color-text: #171923;
   --color-text-secondary: #475467;
   --color-text-inverse: #FFFFFF;
-  --color-link: #2447D8;
-  --color-link-hover: #1F3FCC;
-  --color-primary: #2447D8;
-  --color-primary-hover: #1F3FCC;
-  --color-primary-pressed: #1A34B0;
+  --color-link: #17324D;
+  --color-link-hover: #0F2439;
+  --color-primary: #17324D;
+  --color-primary-hover: #22415F;
+  --color-primary-pressed: #0F2439;
   --color-on-primary: #FFFFFF;
   --color-action: #17324D;
   --color-action-hover: #22415F;
@@ -44,11 +44,11 @@
   --color-on-brand-band: #FFFFFF;
   --color-border: #D9DEE7;
   --color-control-border: #667085;
-  --color-focus: #2447D8;
+  --color-focus: #17324D;
   --color-disabled-fill: #E8ECF2;
   --color-disabled-text: #5B6578;
   --color-success: #0F766E;
-  --color-info: #2447D8;
+  --color-info: #17324D;
   --color-warning: #9A5B00;
   --color-error: #A4161A;
 }
@@ -62,12 +62,12 @@
     --color-text: #F5F7FA;
     --color-text-secondary: #B8C2D3;
     --color-text-inverse: #171923;
-    --color-link: #AFC0FF;
-    --color-link-hover: #D2DCFF;
-    --color-primary: #2447D8;
-    --color-primary-hover: #1F3FCC;
-    --color-primary-pressed: #1A34B0;
-    --color-on-primary: #FFFFFF;
+    --color-link: #F5F7FA;
+    --color-link-hover: #FFFFFF;
+    --color-primary: #F5F7FA;
+    --color-primary-hover: #FFFFFF;
+    --color-primary-pressed: #D9DEE7;
+    --color-on-primary: #171923;
     --color-action: #17324D;
     --color-action-hover: #22415F;
     --color-action-pressed: #0F2439;
@@ -84,11 +84,11 @@
     --color-on-brand-band: #F5F7FA;
     --color-border: #2B3A55;
     --color-control-border: #8C9AB5;
-    --color-focus: #AFC0FF;
+    --color-focus: #F5F7FA;
     --color-disabled-fill: #2B3A55;
     --color-disabled-text: #AAB6CB;
     --color-success: #3FCFB4;
-    --color-info: #AFC0FF;
+    --color-info: #F5F7FA;
     --color-warning: #FFB86B;
     --color-error: #FF8A80;
   }
@@ -102,12 +102,12 @@
   --color-text: #F5F7FA;
   --color-text-secondary: #B8C2D3;
   --color-text-inverse: #171923;
-  --color-link: #AFC0FF;
-  --color-link-hover: #D2DCFF;
-  --color-primary: #2447D8;
-  --color-primary-hover: #1F3FCC;
-  --color-primary-pressed: #1A34B0;
-  --color-on-primary: #FFFFFF;
+  --color-link: #F5F7FA;
+  --color-link-hover: #FFFFFF;
+  --color-primary: #F5F7FA;
+  --color-primary-hover: #FFFFFF;
+  --color-primary-pressed: #D9DEE7;
+  --color-on-primary: #171923;
   --color-action: #17324D;
   --color-action-hover: #22415F;
   --color-action-pressed: #0F2439;
@@ -124,11 +124,11 @@
   --color-on-brand-band: #F5F7FA;
   --color-border: #2B3A55;
   --color-control-border: #8C9AB5;
-  --color-focus: #AFC0FF;
+  --color-focus: #F5F7FA;
   --color-disabled-fill: #2B3A55;
   --color-disabled-text: #AAB6CB;
   --color-success: #3FCFB4;
-  --color-info: #AFC0FF;
+  --color-info: #F5F7FA;
   --color-warning: #FFB86B;
   --color-error: #FF8A80;
 }
