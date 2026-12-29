@@ -522,3 +522,39 @@ header.site nav .menu-toggle { display: none; }
 /* Product illustrations. They are original 16:9 artwork from img/travel, sized to the card or the page width. */
 .product-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg, 8px); margin: 0 0 12px; }
 .product-image.wide { margin-bottom: 16px; }
+
+/* Status icons. Each status shows an icon and its text (WCAG 1.4.1). The icon is a mask, so its colour comes from the
+   status token in both themes. Icons are decorative: the text already states the status. */
+.notice, .field-error { display: flex; gap: 10px; align-items: flex-start; }
+.notice::before, .field-error::before {
+  content: "";
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  background-color: currentColor;
+  -webkit-mask: var(--status-icon) center / contain no-repeat;
+  mask: var(--status-icon) center / contain no-repeat;
+}
+.notice.info::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202a10%2010%200%201%201%200%2020%2010%2010%200%200%201%200-20Zm-1%209v6h2v-6Zm0-4v2h2V7Z'/%3E%3C/svg%3E"); background-color: var(--color-info); }
+.notice.success::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202a10%2010%200%201%201%200%2020%2010%2010%200%200%201%200-20Zm-2.5%2013.6L6%2011.1l1.4-1.4%202.1%202.1%205-5%201.4%201.4Z'/%3E%3C/svg%3E"); background-color: var(--color-success); }
+.notice.warning::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202.5%2022.5%2021h-21Zm-1%206.5v7h2V9Zm0%208.5v2h2v-2Z'/%3E%3C/svg%3E"); background-color: var(--color-warning); }
+.notice.error::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202a10%2010%200%201%201%200%2020%2010%2010%200%200%201%200-20Zm-3.4%205.2L12%2010.6l3.4-3.4%201.4%201.4-3.4%203.4%203.4%203.4-1.4%201.4L12%2013.4l-3.4%203.4-1.4-1.4%203.4-3.4-3.4-3.4Z'/%3E%3C/svg%3E"); background-color: var(--color-error); }
+.field-error::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202a10%2010%200%201%201%200%2020%2010%2010%200%200%201%200-20Zm-3.4%205.2L12%2010.6l3.4-3.4%201.4%201.4-3.4%203.4%203.4%203.4-1.4%201.4L12%2013.4l-3.4%203.4-1.4-1.4%203.4-3.4-3.4-3.4Z'/%3E%3C/svg%3E"); background-color: var(--color-error); }
+
+/* Staging preview. The banner uses amber as a fill with graphite text (10.27:1). Amber is never text on white. */
+.preview-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 8px max(16px, calc((100% - 1120px) / 2 + 16px));
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-bottom: 2px solid var(--color-on-accent);
+}
+.preview-banner strong { letter-spacing: 0.04em; }
+
+/* A disabled booking control for simulated quotes: no click handler, so nothing can be submitted. */
+.booking-unavailable { display: grid; gap: 6px; justify-items: start; }

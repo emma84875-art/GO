@@ -17,6 +17,7 @@
 // DEVELOPMENT_JOURNEY: must stay false in source.
 // SAMPLE_INVENTORY: true shows labelled simulated flights, hotels and car rentals where a live service is not connected.
 // Bookings stay unavailable in every case.
+// STAGING_PREVIEW: set only by a GO_STAGING_PREVIEW build. Shows the staging banner. Never true in source.
 export default {
   API_BASE_URL: null,
   DEVELOPMENT_JOURNEY: false,
@@ -27,4 +28,5 @@ export default {
   SUPPORT_EMAIL: null,
   SUPPORT_PHONE: null,
   SAMPLE_INVENTORY: true,
+  STAGING_PREVIEW: false,
 };

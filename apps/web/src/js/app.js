@@ -13,6 +13,7 @@ import { viewCruiseReview, viewCruiseSailing, viewCruiseSearch } from './cruise-
 import { hasDevSession, setDevSession, setRerender, setTokenSource } from './journey-state.js';
 import { accessFor, parseRoute } from './routes.js';
 import { ISSUE_TEXT, passwordIssues, validEmail } from './validation.js';
+import { mountPreviewBanner } from './preview.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -395,4 +396,5 @@ async function start() {
 }
 
 window.addEventListener('hashchange', render);
+mountPreviewBanner();
 start();

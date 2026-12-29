@@ -5,6 +5,7 @@
 // and issues no tickets. Each view says so, and the trip page shows the three facts the API reports.
 
 import config from '../config.js';
+import { unavailableBookingControl } from './preview.js';
 import { el } from './dom.js';
 import { hotelTripCard, hotelTripNode } from './hotel-views.js';
 import { carTripCard, carTripNode } from './car-views.js';
@@ -277,7 +278,7 @@ function quoteNode(quote, sel, onBook) {
       el('li', { text: 'The airline has not confirmed a booking. GO does not take payment and does not issue tickets in this build.' }),
     ]),
     sample
-      ? el('button', { type: 'button', class: 'primary', text: 'Confirm booking', onclick: onBook })
+      ? unavailableBookingControl()
       : held ? el('button', { type: 'button', class: 'primary', text: 'Create booking', onclick: onBook }) : searchAgainLink(),
   ]);
 }

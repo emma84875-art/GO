@@ -4,9 +4,10 @@
 
 import { el } from './dom.js';
 import config from '../config.js';
+import { unavailableBookingControl } from './preview.js';
 import { formatMoney } from '../vendor/packages/core/src/money.js';
 import { todayInLagos } from './flight-logic.js';
-import { CATALOGUE_BOOKING_REFUSAL, CRUISE_SAILINGS, SIMULATED_NOTICE } from './simulated-catalogue.js';
+import { CRUISE_SAILINGS, SIMULATED_NOTICE } from './simulated-catalogue.js';
 import {
   CRUISE_SORTS,
   DEFAULT_TRAVELLERS,
@@ -30,15 +31,9 @@ function catalogueUnavailable(heading) {
   ]);
 }
 
-// The review page's booking action. It always refuses, so the page can never imply a booking was made.
+// The review page's booking action. Simulated catalogue items cannot be booked, so the control is disabled.
 function bookingRefusal() {
-  const outcome = el('div', { role: 'alert' });
-  const button = el('button', {
-    type: 'button',
-    text: 'Confirm booking',
-    onclick: () => outcome.replaceChildren(notice(CATALOGUE_BOOKING_REFUSAL, 'warning')),
-  });
-  return el('div', { class: 'booking-refusal' }, [button, outcome]);
+  return unavailableBookingControl();
 }
 
 function notice(text, kind = 'info') {

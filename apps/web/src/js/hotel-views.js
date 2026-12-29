@@ -6,6 +6,7 @@
 // sends nothing to a hotel. Each view says so.
 
 import config from '../config.js';
+import { unavailableBookingControl } from './preview.js';
 import { el } from './dom.js';
 import { api } from './api.js';
 import { ApiError } from './api-client.js';
@@ -633,7 +634,7 @@ function quoteNode(quote, sel, onBook) {
       el('li', { text: 'The hotel has not confirmed the room. GO does not take payment and does not contact hotels in this build.' }),
     ]),
     sample
-      ? el('button', { type: 'button', class: 'primary', text: 'Confirm booking', onclick: onBook })
+      ? unavailableBookingControl()
       : held
       ? el('button', { type: 'button', class: 'primary', text: 'Book this room', onclick: onBook })
       : el('p', {}, [link(searchHrefOf(sel), 'Search for current rooms')]),

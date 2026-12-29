@@ -8,6 +8,7 @@
 // provider and sends nothing to one. Each view says so.
 
 import config from '../config.js';
+import { unavailableBookingControl } from './preview.js';
 import { el } from './dom.js';
 import { api } from './api.js';
 import { ApiError } from './api-client.js';
@@ -562,7 +563,9 @@ function quoteNode(quote, sel, onBook) {
       ? el('p', { class: 'help', text: 'Sample quote only. This vehicle is not held, reserved or confirmed. Nothing is booked.' })
       : el('p', { class: 'help', text: `Hold ends at ${holdEndsText(quote.holdEndsLocal)}. Nothing is paid now. The vehicle is not confirmed by a rental provider.` }),
     el('div', { class: 'actions' }, [
-      el('button', { type: 'button', class: 'primary', text: quote.status === 'sample' ? 'Confirm booking' : 'Hold this vehicle', onclick: onBook }),
+      quote.status === 'sample'
+        ? unavailableBookingControl()
+        : el('button', { type: 'button', class: 'primary', text: 'Hold this vehicle', onclick: onBook }),
       link(carHash('car-rentals/driver', {}), 'Change drivers'),
     ]),
   ]);
