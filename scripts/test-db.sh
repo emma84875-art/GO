@@ -62,10 +62,19 @@ build_database() {
 
 # Publishes the airport sample (real OurAirports rows) into a database through the importer. The importer runs the same
 # staging and publication transaction the production import uses.
+# The importer's report is checked, not discarded: a run must say "mode":"published" for the fresh database, so a run that
+# exits 0 without publishing fails here with the importer's own report instead of later in the catalogue checks.
 import_airport_sample() {
-  local name="$1"
-  PGDATABASE="${name}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/import-airports.mjs" \
-    --csv "${AIRPORT_SAMPLE}" --accept-other-file > /dev/null
+  local name="$1" report
+  if ! report="$(PGDATABASE="${name}" node --experimental-strip-types --disable-warning=ExperimentalWarning "${ROOT}/scripts/import-airports.mjs" \
+    --csv "${AIRPORT_SAMPLE}" --accept-other-file 2>&1)"; then
+    echo "Airport import failed for ${name}: ${report}" >&2
+    exit 1
+  fi
+  if [[ "${report}" != *'"mode":"published"'* ]]; then
+    echo "Airport import did not publish into ${name}: ${report}" >&2
+    exit 1
+  fi
 }
 
 # 1. Generated migrations match their sources, then the full build, the RLS and constraint checks, the Phase 19.1
