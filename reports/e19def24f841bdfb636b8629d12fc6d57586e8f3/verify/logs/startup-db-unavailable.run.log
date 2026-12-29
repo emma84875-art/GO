@@ -1,0 +1,1 @@
+go-api: database start-up check failed: no SQLSTATE (database_error); check the host, port and TLS settings
