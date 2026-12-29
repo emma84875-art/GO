@@ -96,7 +96,7 @@ input[type="radio"], input[type="checkbox"] {
   width: auto;
   height: auto;
   min-height: auto;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-action);
 }
 
 button {
@@ -267,10 +267,17 @@ fieldset.trip legend { margin-bottom: 8px; }
   background: var(--color-surface);
 }
 .choice:has(input:checked) {
-  border-color: var(--color-primary);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+  border-color: var(--color-action);
+  box-shadow: inset 0 0 0 1px var(--color-action);
   font-weight: 600;
 }
+/* Dark themes: midnight sits too close to the dark surface, so selected states use the lavender focus tone. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) input[type="radio"], :root:not([data-theme="light"]) input[type="checkbox"] { accent-color: var(--color-focus); }
+  :root:not([data-theme="light"]) .choice:has(input:checked) { border-color: var(--color-focus); box-shadow: inset 0 0 0 1px var(--color-focus); }
+}
+:root[data-theme="dark"] input[type="radio"], :root[data-theme="dark"] input[type="checkbox"] { accent-color: var(--color-focus); }
+:root[data-theme="dark"] .choice:has(input:checked) { border-color: var(--color-focus); box-shadow: inset 0 0 0 1px var(--color-focus); }
 .choice.disabled { opacity: 0.6; cursor: not-allowed; }
 fieldset.travellers legend { padding: 0; margin: 0 0 6px; float: left; width: 100%; font-size: 1rem; line-height: 1.3; }
 .travellers { display: grid; gap: 10px; }
