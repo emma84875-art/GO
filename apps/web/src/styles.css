@@ -515,7 +515,7 @@ header.site nav .menu-toggle { display: none; }
   header.site nav .nav-links.open { display: flex; }
   header.site nav .nav-links a, header.site nav .nav-links button {
     min-height: 48px;
-    padding: 0 4px;
+    padding: 0;
     width: 100%;
     justify-content: flex-start;
   }
