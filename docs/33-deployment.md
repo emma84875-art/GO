@@ -53,7 +53,7 @@ Requirements:
    node --experimental-strip-types scripts/import-airports.mjs --csv <path-to-airports.csv>
    ```
 
-   The importer still runs `psql` (an operator tool, not the API runtime), so it needs the PostgreSQL client on the workstation. Supply `PGPASSWORD` from the dashboard in your shell. Do not type it into a shared log. The importer checks the file's SHA-256 against the pinned value (`feee91e9…b6b5c1`). A repeat run reports `already-published` and changes nothing.
+   The importer uses the same pooled driver as the API (`apps/api/src/pg-runtime.ts`) and needs no PostgreSQL client. It uses the same `PG*` variables and verified TLS settings as the API. Supply `PGPASSWORD` from the dashboard in your shell. Do not type it into a shared log. The importer checks the file's SHA-256 against the pinned value (`feee91e9…b6b5c1`). A repeat run reports `already-published` and changes nothing.
 
 Row counts from the attached file (verified locally, the same importer): 86,476 records. Commercial (customer search) 4,009. IATA code but excluded type (heliport, seaplane base, balloonport, closed) 254. IATA code but no scheduled service 4,791. No IATA code 77,422.
 
@@ -103,6 +103,15 @@ Because the sandbox cannot reach Render, the owner must do these in the Render d
 5. On the static site (go-yeqi), set the build command `npm run build:web`, publish directory `apps/web/dist`, and `GO_API_BASE_URL` to the API address. Trigger a deploy.
 6. Import the airport file (section 2.4) from a workstation.
 7. Check the live picker: an exact code, a city, an airport name, and a country.
+
+## 4a. Test-only psql
+
+`psql` is kept only for tests and never for the running service or the migration runner:
+- SQL test files in `supabase/tests/` and the runner `scripts/test-db.sh`.
+- Concurrency scripts (`scripts/test-*-concurrency.sh`) and the Phase 1 verification (`scripts/ci/verify-phase1.sh`).
+- The CI check `psql-absent-from-path` and `runtime-free-of-psql` prove the API, the worker, the migration runner and the Docker image start without it.
+
+A workstation that runs those tests needs the PostgreSQL client. Nothing deployed needs it.
 
 ## 5. What was verified locally, and how
 
