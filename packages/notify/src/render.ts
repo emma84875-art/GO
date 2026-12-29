@@ -1,16 +1,15 @@
 // Shared rendering: escaping, validation, brand tokens, money and time formatting, and the
 // responsive layout that every template uses.
 //
-// Brand (docs/09, v5.2): Midnight Blue #17324D header band, Cobalt #2447D8 call to action with a white label,
+// Brand (docs/09, v5.2, with the midnight action update): Midnight Blue #17324D header band and call to action with a white label,
 // Graphite #171923 body text, Cloud #F5F7FA page. The templates carry no status colours today.
-// Body text is graphite or midnight on white only. Amber is never used on white. Cobalt carries a white label (7.08:1).
+// Body text is graphite or midnight on white only. Amber is never used on white. Midnight carries a white label (13.1:1).
 // Emails are always light, with explicit colours, so they do not depend on the device dark mode.
 
 import { formatMoney as formatCoreMoney, historicalMoney, isKnownCurrencyCode } from '../../core/src/money.ts';
 
 export const BRAND = Object.freeze({
   midnight: '#17324D',
-  cobalt: '#2447D8',
   ink: '#171923',
   white: '#FFFFFF',
   page: '#F5F7FA',
@@ -128,7 +127,7 @@ export function renderLayout(input: LayoutInput): { html: string; text: string }
         .join('')}</table>`
     : '';
   const ctaHtml = cta
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td style="background:${BRAND.cobalt};border-radius:8px;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:14px 22px;font-size:16px;font-weight:700;color:${BRAND.white};text-decoration:none;">${escapeHtml(cta.label)}</a></td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td style="background:${BRAND.midnight};border-radius:8px;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:14px 22px;font-size:16px;font-weight:700;color:${BRAND.white};text-decoration:none;">${escapeHtml(cta.label)}</a></td></tr></table>`
     : '';
 
   const html = `<!doctype html>

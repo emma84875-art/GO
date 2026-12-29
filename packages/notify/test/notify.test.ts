@@ -119,9 +119,10 @@ describe('rendering and escaping', () => {
     assert.match(out.html, /max-width:600px/);
     assert.match(out.html, /@media only screen and \(max-width:600px\)/);
     assert.match(out.html, /#17324D/);
-    assert.match(out.html, /#2447D8/);
+    assert.doesNotMatch(out.html, /#2447D8/i);
     assert.doesNotMatch(out.html, /#512584|#FF5738|#1A0B2E|#2B1248/i);
-    // The cobalt call-to-action carries a white label (7.08:1).
+    // The midnight call-to-action carries a white label (13.1:1).
+    assert.match(out.html, /background:#17324D;border-radius:8px;/);
     assert.match(out.html, /color:#FFFFFF;text-decoration:none/);
   });
 
