@@ -6,11 +6,11 @@
 //
 // Steps: read the file once, check its SHA-256 against the pinned production checksum (refuse a different file unless
 // --accept-other-file is given, which tests use), validate every row, derive time zones from the tz database's zone.tab,
-// then stage and publish the version in ONE psql transaction (ON_ERROR_STOP). Nothing is downloaded. Database settings come
-// from the standard PG* environment variables; PGDATABASE must be given explicitly.
-// --dry-run validates and reports without touching a database.
+// then stage and publish the version in ONE transaction (the import SQL begins and commits it). Nothing is downloaded.
+// Database settings come from the standard PG* environment variables and the pooled driver's TLS settings
+// (apps/api/src/pg-config.ts: PGSSLMODE=verify-full with a CA). PGDATABASE must be given explicitly.
+// --dry-run validates and reports without touching a database. No psql process is started.
 
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -34,63 +34,90 @@ function fail(message) {
   process.exit(1);
 }
 
-if (!values.csv) fail('--csv <path> is required');
-
-const bytes = readFileSync(values.csv);
-const sha = sha256Hex(bytes);
-if (sha !== PINNED_SOURCE.sha256 && !values['accept-other-file']) {
-  fail(`the file's SHA-256 is ${sha}, not the pinned ${PINNED_SOURCE.sha256}. Refusing to import an unrecognised file.`);
+// The first line of a database message only. Constraint and GO rule messages name the rule that refused; the statement
+// text and any detail or hint are not shown, so the file's contents are never echoed.
+function refusalReason(error) {
+  const first = String(error?.message ?? '').split('\n')[0].trim();
+  return first.slice(0, 300) || 'no database message';
 }
 
-const zoneTabBytes = readFileSync(values['zone-tab']);
-const tzdataSha256 = sha256Hex(zoneTabBytes);
-const zones = parseZoneTab(zoneTabBytes.toString('utf8'));
+async function main() {
+  if (!values.csv) fail('--csv <path> is required');
 
-let dataset;
-try {
-  dataset = prepareDataset(bytes, zones);
-} catch (error) {
-  if (error instanceof DatasetError) {
-    for (const problem of error.problems.slice(0, 50)) process.stderr.write(`  ${problem}\n`);
-    fail(`${error.problems.length} validation problem(s); nothing was imported`);
+  const bytes = readFileSync(values.csv);
+  const sha = sha256Hex(bytes);
+  if (sha !== PINNED_SOURCE.sha256 && !values['accept-other-file']) {
+    fail(`the file's SHA-256 is ${sha}, not the pinned ${PINNED_SOURCE.sha256}. Refusing to import an unrecognised file.`);
   }
-  throw error;
+
+  const zoneTabBytes = readFileSync(values['zone-tab']);
+  const tzdataSha256 = sha256Hex(zoneTabBytes);
+  const zones = parseZoneTab(zoneTabBytes.toString('utf8'));
+
+  let dataset;
+  try {
+    dataset = prepareDataset(bytes, zones);
+  } catch (error) {
+    if (error instanceof DatasetError) {
+      for (const problem of error.problems.slice(0, 50)) process.stderr.write(`  ${problem}\n`);
+      fail(`${error.problems.length} validation problem(s); nothing was imported`);
+    }
+    throw error;
+  }
+
+  const report = {
+    source: SOURCE_NAME,
+    sourceSha256: dataset.sourceSha256,
+    sourceBytes: dataset.sourceBytes,
+    pinned: sha === PINNED_SOURCE.sha256,
+    tzdataSha256,
+    stats: dataset.stats,
+  };
+
+  if (values['dry-run']) {
+    process.stdout.write(`${JSON.stringify({ ...report, mode: 'dry-run' }, null, 2)}\n`);
+    process.exit(0);
+  }
+
+  if (!process.env.PGDATABASE) fail('PGDATABASE must be set explicitly (the importer never guesses a database)');
+
+  // Loaded only here, so validation and --dry-run work without the database driver installed.
+  const { createPgClient } = await import('../apps/api/src/pg-runtime.ts');
+  let client;
+  try {
+    client = createPgClient(process.env);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : 'configuration could not be read');
+  }
+  client.on('error', () => undefined);
+  try {
+    await client.connect();
+  } catch (error) {
+    fail(`database call failed (${refusalReason(error)})`);
+  }
+
+  try {
+    const existing = await client.query({
+      text: "select count(*)::int as n from public.airport_dataset_versions where source_sha256 = $1 and status = 'published'",
+      values: [sha],
+    });
+    if (existing.rows[0].n !== 0) {
+      process.stdout.write(`${JSON.stringify({ ...report, mode: 'already-published', changed: false })}\n`);
+      return;
+    }
+
+    const versionId = randomUUID();
+    try {
+      // The import SQL is one transaction (begin; ... commit;). A failure leaves it open, so it is rolled back below.
+      await client.query(importSql({ versionId, sourceName: SOURCE_NAME, dataset, tzdataSha256 }));
+    } catch (error) {
+      await client.query('rollback').catch(() => undefined);
+      fail(`publication was refused and rolled back (${refusalReason(error)}). No airport rows were changed.`);
+    }
+    process.stdout.write(`${JSON.stringify({ ...report, mode: 'published', changed: true, versionId })}\n`);
+  } finally {
+    await client.end().catch(() => undefined);
+  }
 }
 
-const report = {
-  source: SOURCE_NAME,
-  sourceSha256: dataset.sourceSha256,
-  sourceBytes: dataset.sourceBytes,
-  pinned: sha === PINNED_SOURCE.sha256,
-  tzdataSha256,
-  stats: dataset.stats,
-};
-
-if (values['dry-run']) {
-  process.stdout.write(`${JSON.stringify({ ...report, mode: 'dry-run' }, null, 2)}\n`);
-  process.exit(0);
-}
-
-if (!process.env.PGDATABASE) fail('PGDATABASE must be set explicitly (the importer never guesses a database)');
-
-const psql = (input) => execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-tA', '-f', '-'], {
-  input, encoding: 'utf8', maxBuffer: 1024 * 1024 * 256, stdio: ['pipe', 'pipe', 'pipe'],
-});
-
-const existing = psql(`select count(*) from public.airport_dataset_versions where source_sha256 = '${sha}' and status = 'published';\n`).trim();
-if (existing !== '0') {
-  process.stdout.write(`${JSON.stringify({ ...report, mode: 'already-published', changed: false })}\n`);
-  process.exit(0);
-}
-
-const versionId = randomUUID();
-try {
-  const output = psql(importSql({ versionId, sourceName: SOURCE_NAME, dataset, tzdataSha256 }));
-  process.stdout.write(`${JSON.stringify({ ...report, mode: 'published', changed: true, versionId, psqlOutput: output.trim() })}\n`);
-} catch (error) {
-  // Only psql's first ERROR line is shown: it names the rule that refused (a GO code or a constraint). The statement text
-  // psql prints after it is not shown, so the file's contents are never echoed.
-  const raw = String(error.stderr ?? '').split('\n').find((text) => text.includes('ERROR:')) ?? '';
-  const reason = raw.slice(raw.indexOf('ERROR:') >= 0 ? raw.indexOf('ERROR:') : 0).slice(0, 300) || 'no database message';
-  fail(`publication was refused and rolled back (${reason}). No airport rows were changed.`);
-}
+await main();
