@@ -111,14 +111,14 @@ button {
 }
 button:hover { background: var(--color-background); }
 button.primary, a.button.primary {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-action);
+  color: var(--color-on-action);
   border-color: var(--color-control-border);
   font-weight: 600;
   padding: 12px 22px;
 }
-button.primary:hover, a.button.primary:hover { background: var(--color-primary-hover); }
-button.primary:active, a.button.primary:active { background: var(--color-primary-pressed); }
+button.primary:hover, a.button.primary:hover { background: var(--color-action-hover); }
+button.primary:active, a.button.primary:active { background: var(--color-action-pressed); }
 button.secondary {
   background: var(--color-secondary);
   color: var(--color-on-secondary);
@@ -464,8 +464,8 @@ a.button {
   justify-self: start;
 }
 a.button.primary {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-action);
+  color: var(--color-on-action);
 }
 .holiday-search, .cruise-search { display: grid; gap: 12px; }
 .holiday-results .card, .cruise-results .card, .cabins .card { margin: 0; display: grid; gap: 8px; }
