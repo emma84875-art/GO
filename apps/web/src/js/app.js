@@ -157,8 +157,11 @@ function viewSignIn() {
     async (event) => {
       event.preventDefault();
       if (!client) return setNotice(slot, 'Sign-in is not configured yet.', 'error');
-      if (!validEmail(email.value) || password.value.length === 0) {
-        return setNotice(slot, PUBLIC_MESSAGES.loginFailed, 'error');
+      if (!validEmail(email.value)) {
+        return setNotice(slot, 'Enter a valid email address.', 'error');
+      }
+      if (password.value.length === 0) {
+        return setNotice(slot, 'Enter your password.', 'error');
       }
       try {
         await client.signIn(email.value.trim(), password.value);
