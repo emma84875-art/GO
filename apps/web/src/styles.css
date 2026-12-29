@@ -441,7 +441,7 @@ button.secondary { min-height: 44px; }
 .car-filters { max-width: none; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
 .car-filters .actions { grid-column: 1 / -1; }
 .field-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-.field-check { flex-direction: row; align-items: center; gap: 8px; }
+.field-check { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .car-list, .driver-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
 .driver-list { display: block; }
 .car-card h2, .car-trip h2 { font-size: 1.1rem; margin: 0 0 4px; }
