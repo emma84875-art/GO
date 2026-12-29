@@ -22,6 +22,11 @@ test('the existing-version check is parameterised, not interpolated', () => {
   assert.doesNotMatch(SOURCE, /source_sha256 = '\$\{sha\}'/);
 });
 
+test('the existing-version count is compared as a number (int4 arrives as text from the pooled runtime)', () => {
+  assert.match(SOURCE, /Number\(existing\.rows\[0\]\.n\) !== 0/);
+  assert.doesNotMatch(SOURCE, /existing\.rows\[0\]\.n !== 0/);
+});
+
 test('a refused publication is rolled back and reports only the first database line', () => {
   assert.match(SOURCE, /await client\.query\('rollback'\)\.catch/);
   assert.match(SOURCE, /const first = String\(error\?\.message \?\? ''\)\.split\('\\n'\)\[0\]/);

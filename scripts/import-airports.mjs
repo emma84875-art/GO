@@ -101,7 +101,8 @@ async function main() {
       text: "select count(*)::int as n from public.airport_dataset_versions where source_sha256 = $1 and status = 'published'",
       values: [sha],
     });
-    if (existing.rows[0].n !== 0) {
+    // The pooled runtime returns int4 as text (pg-runtime.ts), so the count arrives as "0", not 0.
+    if (Number(existing.rows[0].n) !== 0) {
       process.stdout.write(`${JSON.stringify({ ...report, mode: 'already-published', changed: false })}\n`);
       return;
     }
