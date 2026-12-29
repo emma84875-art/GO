@@ -12,12 +12,11 @@
 
 // Runs one SQL statement against PostgreSQL and returns its unaligned, tuples-only output.
 //
-// The production executor shells out to psql. The SQL is written to psql's standard input, so no statement or value
-// appears in the process arguments. Connection settings come from the standard PG* environment variables (PGHOST,
-// PGPORT, PGDATABASE, PGUSER, PGPASSWORD or a service file), never from code or from a committed file.
+// The production executor is the pooled pg executor in apps/api/src/pg-executor.ts. It satisfies the SqlExecutor type
+// and is the only executor the API uses. Connection settings come from the standard PG* environment variables and the
+// pooled driver's TLS settings (apps/api/src/pg-config.ts), never from code or from a committed file.
 //
-// This is a stop-gap for the absence of a database driver dependency, which needs owner approval (docs/01). A driver
-// may replace it behind the SqlExecutor type without changing the ledger.
+// psqlExecutor below is a test-only harness for the integration tests. It must not be used in any deployed environment.
 
 import { spawn } from 'node:child_process';
 
