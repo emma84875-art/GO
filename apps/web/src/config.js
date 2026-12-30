@@ -15,7 +15,7 @@
 // They are never invented; the page says the details are not yet published while they are null.
 // API_BASE_URL: the absolute https address of the GO API. Null here: the browser shows sample inventory, and booking is unavailable.
 // DEVELOPMENT_JOURNEY: must stay false in source.
-// SAMPLE_INVENTORY: true shows labelled simulated flights, hotels and car rentals where a live service is not connected.
+// SAMPLE_INVENTORY: false by default, so a standard build never shows simulated data. Set true (or GO_SAMPLE_INVENTORY=1) to show labelled simulated flights, hotels and car rentals where a live service is not connected.
 // Bookings stay unavailable in every case.
 // STAGING_PREVIEW: set only by a GO_STAGING_PREVIEW build. Shows the staging banner. Never true in source.
 export default {
@@ -27,6 +27,6 @@ export default {
   FLIGHT_SEARCH_MODE: 'sandbox',
   SUPPORT_EMAIL: null,
   SUPPORT_PHONE: null,
-  SAMPLE_INVENTORY: true,
+  SAMPLE_INVENTORY: false,
   STAGING_PREVIEW: false,
 };

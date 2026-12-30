@@ -87,6 +87,8 @@ describe('sample airports', () => {
   });
 });
 
+const NOT_CONNECTED_MESSAGE = 'Booking is not connected in this build. GO does not show prices it cannot book.';
+
 describe('no sample path creates a booking', () => {
   test('flight, hotel and car booking calls refuse in sample mode', async () => {
     const calls = [
@@ -99,7 +101,8 @@ describe('no sample path creates a booking', () => {
     for (const call of calls) {
       await assert.rejects(call, (error) => {
         assert.ok(error instanceof ApiError);
-        assert.equal(error.message, BOOKING_UNAVAILABLE);
+        // Either refusal is correct: sample mode says BOOKING_UNAVAILABLE; with sample inventory off the API is not connected.
+        assert.ok([BOOKING_UNAVAILABLE, NOT_CONNECTED_MESSAGE].includes(error.message), error.message);
         return true;
       });
     }
