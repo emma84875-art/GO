@@ -1,20 +1,19 @@
 // Shared rendering: escaping, validation, brand tokens, money and time formatting, and the
 // responsive layout that every template uses.
 //
-// Brand (docs/09): Brand Purple #512584 and Brand Orange #FF5738 with ink #1A0B2E on orange.
-// Body text is ink or purple on white only. Orange carries a button label in ink, because white
-// on orange fails contrast (3.15:1). Emails are always light, with explicit colours, so they do
-// not depend on the device's dark mode.
+// Brand (docs/09, v5.2, with the midnight action update): Midnight Blue #17324D header band and call to action with a white label,
+// Graphite #171923 body text, Cloud #F5F7FA page. The templates carry no status colours today.
+// Body text is graphite or midnight on white only. Amber is never used on white. Midnight carries a white label (13.1:1).
+// Emails are always light, with explicit colours, so they do not depend on the device dark mode.
 
 import { formatMoney as formatCoreMoney, historicalMoney, isKnownCurrencyCode } from '../../core/src/money.ts';
 
 export const BRAND = Object.freeze({
-  purple: '#512584',
-  orange: '#FF5738',
-  ink: '#1A0B2E',
+  midnight: '#17324D',
+  ink: '#171923',
   white: '#FFFFFF',
-  page: '#F4F1F8',
-  muted: '#4A3B5C',
+  page: '#F5F7FA',
+  muted: '#475467',
 });
 
 export interface RenderedEmail {
@@ -128,7 +127,7 @@ export function renderLayout(input: LayoutInput): { html: string; text: string }
         .join('')}</table>`
     : '';
   const ctaHtml = cta
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td style="background:${BRAND.orange};border-radius:8px;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:14px 22px;font-size:16px;font-weight:700;color:${BRAND.ink};text-decoration:none;">${escapeHtml(cta.label)}</a></td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td style="background:${BRAND.midnight};border-radius:8px;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:14px 22px;font-size:16px;font-weight:700;color:${BRAND.white};text-decoration:none;">${escapeHtml(cta.label)}</a></td></tr></table>`
     : '';
 
   const html = `<!doctype html>
@@ -147,9 +146,9 @@ export function renderLayout(input: LayoutInput): { html: string; text: string }
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.page};">
 <tr><td align="center" class="gutter" style="padding:16px;">
 <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:${BRAND.white};border-radius:12px;overflow:hidden;">
-<tr><td style="background:${BRAND.purple};padding:20px 24px;"><span style="font-size:26px;font-weight:700;letter-spacing:1px;color:${BRAND.white};">GO</span></td></tr>
+<tr><td style="background:${BRAND.midnight};padding:20px 24px;"><span style="font-size:26px;font-weight:700;letter-spacing:1px;color:${BRAND.white};">GO</span></td></tr>
 <tr><td class="gutter" style="padding:24px;">
-<h1 style="margin:0 0 16px;font-size:22px;line-height:28px;color:${BRAND.purple};">${title}</h1>
+<h1 style="margin:0 0 16px;font-size:22px;line-height:28px;color:${BRAND.midnight};">${title}</h1>
 ${paragraphHtml}
 ${detailHtml}
 ${ctaHtml}

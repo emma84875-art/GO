@@ -5,8 +5,8 @@
 :root {
   --line: color-mix(in srgb, var(--color-text) 24%, transparent);
   --muted: color-mix(in srgb, var(--color-text) 80%, transparent);
-  --error-bg: #FFE9E4; /* PENDING APPROVAL: light tint for error text, ink text on it */
-  --error-ink: #1A0B2E;
+  --error-bg: #FDECEC;
+  --error-ink: #A4161A; /* v5.2 error text on light */
   --radius-control: 10px;
   font-family: var(--font-sans);
   color-scheme: light dark;
@@ -14,14 +14,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --error-bg: #3B1B63; /* PENDING APPROVAL: dark error surface with white text */
-    --error-ink: #FFFFFF;
+    --error-bg: #2A1516; /* v5.2 dark error surface */
+    --error-ink: #FF8A80;
   }
 }
 
 :root[data-theme="dark"] {
-  --error-bg: #3B1B63;
-  --error-ink: #FFFFFF;
+  --error-bg: #2A1516; /* v5.2 dark error surface */
+  --error-ink: #FF8A80;
 }
 
 [hidden] { display: none !important; }
@@ -111,7 +111,7 @@ input[type="radio"], input[type="checkbox"] {
   width: auto;
   height: auto;
   min-height: auto;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-action);
 }
 
 button {
@@ -124,12 +124,25 @@ button {
   background: var(--color-surface);
   color: var(--color-text);
 }
-button.primary {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+button:hover { background: var(--color-background); }
+button.primary, a.button.primary {
+  background: var(--color-action);
+  color: var(--color-on-action);
+  border-color: var(--color-control-border);
   font-weight: 600;
   padding: 12px 22px;
 }
+button.primary:hover, a.button.primary:hover { background: var(--color-action-hover); }
+button.primary:active, a.button.primary:active { background: var(--color-action-pressed); }
+button.secondary {
+  background: var(--color-secondary);
+  color: var(--color-on-secondary);
+  border-color: var(--color-control-border);
+  font-weight: 600;
+}
+button.secondary:hover { background: var(--color-secondary-hover); }
+button.secondary:active { background: var(--color-secondary-pressed); }
+/* Text button styled as an inline link: weight 700 with a permanent underline. */
 button.link {
   background: none;
   border: none;
@@ -241,6 +254,7 @@ section.info li + li { margin-top: 8px; }
 }
 .contact { margin: 0; padding-left: 1.2em; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { padding: 0; }
 fieldset.trip legend { margin-bottom: 8px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice {
@@ -255,10 +269,17 @@ fieldset.trip legend { margin-bottom: 8px; }
   background: var(--color-surface);
 }
 .choice:has(input:checked) {
-  border-color: var(--color-primary);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+  border-color: var(--color-action);
+  box-shadow: inset 0 0 0 1px var(--color-action);
   font-weight: 600;
 }
+/* Dark themes: midnight sits too close to the dark surface, so selected states use the lavender focus tone. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) input[type="radio"], :root:not([data-theme="light"]) input[type="checkbox"] { accent-color: var(--color-focus); }
+  :root:not([data-theme="light"]) .choice:has(input:checked) { border-color: var(--color-focus); box-shadow: inset 0 0 0 1px var(--color-focus); }
+}
+:root[data-theme="dark"] input[type="radio"], :root[data-theme="dark"] input[type="checkbox"] { accent-color: var(--color-focus); }
+:root[data-theme="dark"] .choice:has(input:checked) { border-color: var(--color-focus); box-shadow: inset 0 0 0 1px var(--color-focus); }
 .choice.disabled { opacity: 0.6; cursor: not-allowed; }
 fieldset.travellers legend { padding: 0; margin: 0 0 6px; float: left; width: 100%; font-size: 1rem; line-height: 1.3; }
 .travellers { display: grid; gap: 10px; }
@@ -419,7 +440,7 @@ button.secondary { min-height: 44px; }
 .car-filters { max-width: none; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
 .car-filters .actions { grid-column: 1 / -1; }
 .field-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-.field-check { flex-direction: row; align-items: center; gap: 8px; }
+.field-check { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .car-list, .driver-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
 .driver-list { display: block; }
 .car-card h2, .car-trip h2 { font-size: 1.1rem; margin: 0 0 4px; }
@@ -437,3 +458,108 @@ button.secondary { min-height: 44px; }
 @media (max-width: 480px) {
   .terms { grid-template-columns: 1fr; }
 }
+
+/* Holiday packages and cruises. Links styled as buttons keep the same colours and minimum touch size as button.primary. */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 22px;
+  border-radius: var(--radius-lg, 8px);
+  text-decoration: none;
+  font-weight: 600;
+  justify-self: start;
+}
+a.button.primary {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+.holiday-search, .cruise-search { display: grid; gap: 12px; }
+.holiday-results .card, .cruise-results .card, .cabins .card { margin: 0; display: grid; gap: 8px; }
+.cabins { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.price { margin: 0; }
+table.breakdown tr.total th, table.breakdown tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.holiday-page, .cruise-page { overflow-wrap: anywhere; }
+table.breakdown { display: table; width: 100%; border-collapse: collapse; }
+table.breakdown th, table.breakdown td { padding: 8px 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.breakdown td { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Navigation. Desktop keeps the row of links. Below 760px the links collapse behind a Menu button, so the header
+ * never wraps onto several lines. Every target is at least 44px high. */
+header.site nav a, header.site nav button.link { font-weight: 600; text-decoration: none; }
+header.site nav a:hover, header.site nav button.link:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+header.site nav .menu-toggle { display: none; }
+@media (max-width: 759px) {
+  header.site nav { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  header.site nav .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-on-brand-band);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-on-brand-band);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  header.site nav .nav-links {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    padding-top: 4px;
+  }
+  header.site nav .nav-links.open { display: flex; }
+  header.site nav .nav-links a, header.site nav .nav-links button {
+    min-height: 48px;
+    padding: 0;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+@media (min-width: 760px) {
+  header.site nav .nav-links { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+}
+
+/* Product illustrations. They are original 16:9 artwork from img/travel, sized to the card or the page width. */
+.product-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg, 8px); margin: 0 0 12px; }
+.product-image.wide { margin-bottom: 16px; }
+
+/* Status icons. Each status shows an icon and its text (WCAG 1.4.1). The icon is a mask, so its colour comes from the
+   status token in both themes. Icons are decorative: the text already states the status. */
+.notice, .field-error { display: flex; gap: 10px; align-items: flex-start; }
+.notice::before, .field-error::before {
+  content: "";
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  background-color: currentColor;
+  -webkit-mask: var(--status-icon) center / contain no-repeat;
+  mask: var(--status-icon) center / contain no-repeat;
+}
+.notice.info::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202a10%2010%200%201%201%200%2020%2010%2010%200%200%201%200-20Zm-1%209v6h2v-6Zm0-4v2h2V7Z'/%3E%3C/svg%3E"); background-color: var(--color-info); }
+.notice.success::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202a10%2010%200%201%201%200%2020%2010%2010%200%200%201%200-20Zm-2.5%2013.6L6%2011.1l1.4-1.4%202.1%202.1%205-5%201.4%201.4Z'/%3E%3C/svg%3E"); background-color: var(--color-success); }
+.notice.warning::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202.5%2022.5%2021h-21Zm-1%206.5v7h2V9Zm0%208.5v2h2v-2Z'/%3E%3C/svg%3E"); background-color: var(--color-warning); }
+.notice.error::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202a10%2010%200%201%201%200%2020%2010%2010%200%200%201%200-20Zm-3.4%205.2L12%2010.6l3.4-3.4%201.4%201.4-3.4%203.4%203.4%203.4-1.4%201.4L12%2013.4l-3.4%203.4-1.4-1.4%203.4-3.4-3.4-3.4Z'/%3E%3C/svg%3E"); background-color: var(--color-error); }
+.field-error::before { --status-icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill-rule='evenodd'%3E%3Cpath%20d='M12%202a10%2010%200%201%201%200%2020%2010%2010%200%200%201%200-20Zm-3.4%205.2L12%2010.6l3.4-3.4%201.4%201.4-3.4%203.4%203.4%203.4-1.4%201.4L12%2013.4l-3.4%203.4-1.4-1.4%203.4-3.4-3.4-3.4Z'/%3E%3C/svg%3E"); background-color: var(--color-error); }
+
+/* Staging preview. The banner uses amber as a fill with graphite text (10.27:1). Amber is never text on white. */
+.preview-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 8px max(16px, calc((100% - 1120px) / 2 + 16px));
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-bottom: 2px solid var(--color-on-accent);
+}
+.preview-banner strong { letter-spacing: 0.04em; }
+
+/* A disabled booking control for simulated quotes: no click handler, so nothing can be submitted. */
+.booking-unavailable { display: grid; gap: 6px; justify-items: start; }

@@ -118,10 +118,12 @@ describe('rendering and escaping', () => {
     assert.match(out.html, /name="viewport"/);
     assert.match(out.html, /max-width:600px/);
     assert.match(out.html, /@media only screen and \(max-width:600px\)/);
-    assert.match(out.html, /#512584/);
-    assert.match(out.html, /#FF5738/);
-    // The orange button label is ink (#1A0B2E), not white, because white on orange fails contrast.
-    assert.match(out.html, /color:#1A0B2E;text-decoration:none/);
+    assert.match(out.html, /#17324D/);
+    assert.doesNotMatch(out.html, /#2447D8/i);
+    assert.doesNotMatch(out.html, /#512584|#FF5738|#1A0B2E|#2B1248|#F4F1F8|#4A3B5C/i);
+    // The midnight call-to-action carries a white label (13.1:1).
+    assert.match(out.html, /background:#17324D;border-radius:8px;/);
+    assert.match(out.html, /color:#FFFFFF;text-decoration:none/);
   });
 
   test('injected markup in dynamic text is escaped, never rendered', () => {
