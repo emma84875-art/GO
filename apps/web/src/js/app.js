@@ -8,9 +8,12 @@ import { viewHome, viewSearch } from './flight-views.js';
 import { viewPassengers, viewReview, viewTrip, viewTrips } from './booking-views.js';
 import { viewHotelGuest, viewHotelProperty, viewHotelReview, viewHotelSearch } from './hotel-views.js';
 import { viewCarDriver, viewCarReview, viewCarSearch, viewCarVehicle } from './car-views.js';
+import { viewHolidayPackage, viewHolidayReview, viewHolidaySearch } from './holiday-views.js';
+import { viewCruiseReview, viewCruiseSailing, viewCruiseSearch } from './cruise-views.js';
 import { hasDevSession, setDevSession, setRerender, setTokenSource } from './journey-state.js';
 import { accessFor, parseRoute } from './routes.js';
 import { ISSUE_TEXT, passwordIssues, validEmail } from './validation.js';
+import { mountPreviewBanner } from './preview.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -69,7 +72,7 @@ function renderNav() {
   const brand = el('a', { href: '#/', class: 'brand', 'aria-label': 'GO home' }, [
     el('img', { src: 'img/go-wordmark-white.svg', alt: 'GO', class: 'logo', width: '96', height: '48' }),
   ]);
-  const links = [brand, el('a', { href: '#/search', text: 'Search flights' }), el('a', { href: '#/hotels', text: 'Search hotels' }), el('a', { href: '#/car-rentals', text: 'Rent a car' })];
+  const links = [brand, el('a', { href: '#/search', text: 'Search flights' }), el('a', { href: '#/hotels', text: 'Search hotels' }), el('a', { href: '#/car-rentals', text: 'Rent a car' }), el('a', { href: '#/holidays', text: 'Holidays' }), el('a', { href: '#/cruises', text: 'Cruises' })];
   if (profile || hasDevSession()) {
     links.push(el('a', { href: '#/trips', text: 'Trips' }));
   }
@@ -341,6 +344,12 @@ const VIEWS = {
   'car-rentals/vehicle': (params) => viewCarVehicle(params),
   'car-rentals/driver': () => viewCarDriver(),
   'car-rentals/review': () => viewCarReview(),
+  holidays: (params) => viewHolidaySearch(params),
+  'holidays/package': (params) => viewHolidayPackage(params),
+  'holidays/review': (params) => viewHolidayReview(params),
+  cruises: (params) => viewCruiseSearch(params),
+  'cruises/sailing': (params) => viewCruiseSailing(params),
+  'cruises/review': (params) => viewCruiseReview(params),
   trips: () => viewTrips(),
   trip: (params) => viewTrip(params),
   'sign-in': viewSignIn,
@@ -368,7 +377,9 @@ function render() {
     ...(configured ? [] : [message('This build is not connected to a Supabase project yet. Set the project URL and publishable key in config.js.', 'error')]),
     view(route.params),
   );
-  app.focus();
+  // Focus moves to the main content for screen readers without scrolling: a scroll here would hide the header under the
+  // sticky preview banner on every load.
+  app.focus({ preventScroll: true });
 }
 
 async function start() {
@@ -386,4 +397,5 @@ async function start() {
 }
 
 window.addEventListener('hashchange', render);
+mountPreviewBanner();
 start();

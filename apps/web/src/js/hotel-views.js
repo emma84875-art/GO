@@ -8,6 +8,7 @@
 import config from '../config.js';
 import { el } from './dom.js';
 import { api } from './api.js';
+import { unavailableBookingControl } from './preview.js';
 import { ApiError } from './api-client.js';
 import { formatMoney } from '../vendor/packages/core/src/money.js';
 import {
@@ -308,7 +309,7 @@ function resultsNode(outcome, params, searchParams, destinations) {
 // The search page: the destinations come from the API. When hotel rooms are not connected, the page says so and offers no form.
 export function viewHotelSearch(params = {}) {
   const page = el('section', { class: 'journey-page hotel-page' }, [el('h1', { text: 'Find a hotel' })]);
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
@@ -435,7 +436,7 @@ export function viewHotelProperty(params = {}) {
     page.append(notice('Check the dates and guests above to see the rooms.', 'info'));
     return page;
   }
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
@@ -600,6 +601,7 @@ function searchHrefOf(sel) {
 
 function quoteNode(quote, sel, onBook) {
   const held = quote.status === 'held';
+  const sample = quote.isSample === true;
   const lines = quote.breakdown?.lines ?? [];
   return el('div', { class: 'quote' }, [
     fixtureNotice(),
@@ -625,10 +627,12 @@ function quoteNode(quote, sel, onBook) {
     el('p', { text: quote.cancellation }),
     el('h2', { text: 'What happens next' }),
     el('ul', {}, [
-      el('li', { text: 'Booking keeps this room for you. Nothing is paid.' }),
+      el('li', { text: sample ? 'Nothing is held and nothing is paid. Booking is not available in this build.' : 'Booking keeps this room for you. Nothing is paid.' }),
       el('li', { text: 'The hotel has not confirmed the room. GO does not take payment and does not contact hotels in this build.' }),
     ]),
-    held
+    sample
+      ? unavailableBookingControl()
+      : held
       ? el('button', { type: 'button', class: 'primary', text: 'Book this room', onclick: onBook })
       : el('p', {}, [link(searchHrefOf(sel), 'Search for current rooms')]),
   ]);
@@ -646,11 +650,12 @@ export function viewHotelReview() {
     return page;
   }
   page.append(selectionSummary(sel));
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
-  if (!accessToken()) {
+  // The sign-in prompt guards a real price hold. Sample mode holds nothing, so it does not ask for sign-in.
+  if (config.API_BASE_URL && !accessToken()) {
     page.append(signInPrompt());
     return page;
   }

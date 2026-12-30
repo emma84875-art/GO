@@ -539,8 +539,8 @@ function cardNode(card, onSelect) {
       el('button', {
         type: 'button',
         class: 'primary',
-        disabled: !config.API_BASE_URL,
-        text: config.API_BASE_URL ? 'Select this fare' : 'Booking is not connected in this build',
+        disabled: !config.API_BASE_URL && !config.SAMPLE_INVENTORY,
+        text: config.API_BASE_URL || config.SAMPLE_INVENTORY ? 'Select this fare' : 'Booking is not connected in this build',
         onclick: () => onSelect(card.id),
       }),
       el('p', {

@@ -20,6 +20,10 @@
 export default {
   API_BASE_URL: null,
   DEVELOPMENT_JOURNEY: false,
+  // Simulated inventory: false in source. A build turns it on only with GO_SAMPLE_INVENTORY=1 (labelled simulated data).
+  SAMPLE_INVENTORY: false,
+  // Staging preview: false in source. Set only by a GO_STAGING_PREVIEW build, which adds the banner and noindex.
+  STAGING_PREVIEW: false,
   SUPABASE_URL: 'https://gghsvzighgqqamibjywu.supabase.co',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_n0jNAMww8t8H52CVVAHaGg_Bn0xMuCZ',
   FLIGHT_SEARCH_ENDPOINT: null,

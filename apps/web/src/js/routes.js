@@ -11,6 +11,8 @@ const KNOWN = [
   'flights/passengers', 'flights/review', 'trips', 'trip',
   'hotels', 'hotels/property', 'hotels/guest', 'hotels/review',
   'car-rentals', 'car-rentals/vehicle', 'car-rentals/driver', 'car-rentals/review',
+  'holidays', 'holidays/package', 'holidays/review',
+  'cruises', 'cruises/sailing', 'cruises/review',
 ];
 
 // Parses the URL hash into a route. Query parameters after '?' are returned as params (search and trip ids).
@@ -25,7 +27,10 @@ export function parseRoute(hash) {
   }
   // Hotel search and property pages keep their dates, guests and filters in the URL, so a link restores the page.
   // Car rental search and vehicle pages keep their places, dates and filters in the URL too.
-  if (clean === 'hotels' || clean === 'hotels/property' || clean === 'car-rentals' || clean === 'car-rentals/vehicle') {
+  // Holiday and cruise pages keep their search and selection in the URL too, so a link restores the page.
+  const QUERY_ROUTES = ['hotels', 'hotels/property', 'car-rentals', 'car-rentals/vehicle',
+    'holidays', 'holidays/package', 'holidays/review', 'cruises', 'cruises/sailing', 'cruises/review'];
+  if (QUERY_ROUTES.includes(clean)) {
     return { name: clean, params: Object.fromEntries(new URLSearchParams(query)) };
   }
   if (!KNOWN.includes(clean)) return { name: 'not-found', params: {} };
@@ -63,6 +68,12 @@ export function accessFor(route, session) {
     case 'car-rentals/vehicle':
     case 'car-rentals/driver':
     case 'car-rentals/review':
+    case 'holidays':
+    case 'holidays/package':
+    case 'holidays/review':
+    case 'cruises':
+    case 'cruises/sailing':
+    case 'cruises/review':
       return { action: 'show' };
     case 'staff': {
       if (!session) return { action: 'redirect', to: '#/sign-in' };

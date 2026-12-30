@@ -10,6 +10,7 @@
 import config from '../config.js';
 import { el } from './dom.js';
 import { api } from './api.js';
+import { unavailableBookingControl } from './preview.js';
 import { ApiError } from './api-client.js';
 import { branchTimeText, calendarDate, holdEndsText } from './car-time.js';
 import { formatMoney } from '../vendor/packages/core/src/money.js';
@@ -278,7 +279,7 @@ function resultsNode(data, params) {
 
 export function viewCarSearch(params = {}) {
   const page = el('section', { class: 'journey-page car-page' }, [el('h1', { text: 'Rent a car' })]);
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
@@ -346,7 +347,7 @@ function driverRulesNode(drivers) {
 
 export function viewCarVehicle(params = {}) {
   const page = el('section', { class: 'journey-page car-page' }, [el('h1', { text: 'Vehicle and terms' })]);
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
@@ -551,15 +552,20 @@ function breakdownNode(lines, currency) {
 
 function quoteNode(quote, sel, onBook) {
   const rental = quote.rental;
+  const sample = quote.status === 'sample';
   return el('div', { class: 'card car-quote' }, [
-    el('p', { class: 'flag', text: 'Held for 15 minutes · development fixture' }),
+    el('p', { class: 'flag', text: sample ? 'Sample price · not held' : 'Held for 15 minutes · development fixture' }),
     el('h2', { text: rental.modelName }),
     el('p', { class: 'help', text: `${rental.pickupLocation}: ${branchTimeText(rental.pickupLocal)}. Return to ${rental.returnLocation}: ${branchTimeText(rental.returnLocal)}.` }),
     breakdownNode(quote.breakdown, quote.currency),
     el('p', {}, [el('strong', { text: `Total ${money(quote.amountMinor, quote.currency)}` })]),
-    el('p', { class: 'help', text: `Hold ends at ${holdEndsText(quote.holdEndsLocal)}. Nothing is paid now. The vehicle is not confirmed by a rental provider.` }),
+    sample
+      ? el('p', { class: 'help', text: 'Sample quote only. This vehicle is not held, reserved or confirmed. Nothing is booked.' })
+      : el('p', { class: 'help', text: `Hold ends at ${holdEndsText(quote.holdEndsLocal)}. Nothing is paid now. The vehicle is not confirmed by a rental provider.` }),
     el('div', { class: 'actions' }, [
-      el('button', { type: 'button', class: 'primary', text: 'Hold this vehicle', onclick: onBook }),
+      sample
+        ? unavailableBookingControl()
+        : el('button', { type: 'button', class: 'primary', text: 'Hold this vehicle', onclick: onBook }),
       link(carHash('car-rentals/driver', {}), 'Change drivers'),
     ]),
   ]);
@@ -577,11 +583,12 @@ export function viewCarReview() {
     return page;
   }
   page.append(el('p', { class: 'help', text: `${sel.vehicle.name} · ${sel.drivers.length} ${sel.drivers.length === 1 ? 'driver' : 'drivers'}` }));
-  if (!config.API_BASE_URL) {
+  if (!config.API_BASE_URL && !config.SAMPLE_INVENTORY) {
     page.append(notice(NOT_CONNECTED, 'warning'));
     return page;
   }
-  if (!accessToken()) {
+  // The sign-in prompt guards a real price hold. Sample mode holds nothing, so it does not ask for sign-in.
+  if (config.API_BASE_URL && !accessToken()) {
     page.append(signInPrompt());
     return page;
   }
