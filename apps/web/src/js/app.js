@@ -381,7 +381,9 @@ function render() {
     ...(configured ? [] : [message('This build is not connected to a Supabase project yet. Set the project URL and publishable key in config.js.', 'error')]),
     view(route.params),
   );
-  app.focus();
+  // Focus moves to the main content for screen readers without scrolling: a scroll here would hide the header under the
+  // sticky preview banner on every load.
+  app.focus({ preventScroll: true });
 }
 
 async function start() {
