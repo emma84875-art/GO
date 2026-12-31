@@ -235,6 +235,7 @@ fi
 import_airport_sample "${ROUNDTRIP_DB}"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/airport_catalogue.sql"
 "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/airport_permissions.sql"
+"${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${ROOT}/supabase/tests/security_advisor.sql"
 if "${PSQL[@]}" -d "${ROUNDTRIP_DB}" -f "${AIRPORT_ROLLBACK}" > /dev/null 2>&1; then
   echo "Rollback check failed: a published airport catalogue was rolled back." >&2
   exit 1
