@@ -24,8 +24,8 @@ The access model is in `docs/19-security-remediation.md` and `docs/25-phase-19-1
 |---|---|---|
 | `rls_enabled_no_policy` (INFO) | 25 tables | Added an explicit restrictive deny policy for `anon` and `authenticated` on each table. These tables have no grant for those roles, so access is unchanged. Restrictive policies can only narrow access. Now 0 tables without a policy. |
 | `function_search_path_mutable` (WARN) | 3 airport functions | Pinned `search_path` to `public, pg_temp`. All references are schema-qualified or `pg_catalog`. |
-| `authenticated_security_definer_function_executable` (WARN) | 10 functions | **Not changed.** Reviewed and intended, see above. Decision needed: keep, or move the predicates to a schema that the API does not expose. |
-| `auth_leaked_password_protection` (WARN) | 1 | **Not changed.** This is an Auth setting in the Supabase dashboard. It cannot be changed from SQL, and changes to Supabase configuration need explicit approval. |
+| `authenticated_security_definer_function_executable` (WARN) | 10 functions | **Not changed. Approved as documented exceptions.** Permissions are kept and the functions are not redesigned in this remediation. Any future move of the predicates to a private schema is a separate change. |
+| `auth_leaked_password_protection` (WARN) | 1 | Approved to enable on go-dev-free. The change is an Auth setting, not SQL, and is recorded in the verification section below once it has been made and re-read. |
 
 ## Ledger
 
